@@ -110,7 +110,6 @@ export interface RawProperty {
   minPricePaisa?: number;
   maxPricePaisa?: number;
   ownerId?: string;
-  coverImageUrl?: string | null;
   houseRules?: string[];
   verifiedAt?: string | null;
   rejectionReason?: string | null;
@@ -119,8 +118,8 @@ export interface RawProperty {
   amenities?: { id: string; key?: string; label?: string }[];
   /**
    * Photos from the `media` table — the source the server-side submission rule
-   * counts. The legacy `coverImageUrl` / `mediaUrls` columns above satisfy no
-   * rule and must not be presented as proof a listing has photos.
+   * counts, and the only cover the API returns (the legacy `coverImageUrl` /
+   * `mediaUrls` columns are no longer sent).
    */
   media?: { coverImageUrl: string | null; coverImageKey: string | null; gallery: { id: string; key: string; url: string | null }[] };
   /** Live bed statistics from the backend (source of truth). */
@@ -157,7 +156,7 @@ export class PropertiesService {
       city: r.city ?? '—',
       address: addr || '—',
       status: r.status ?? 'ACTIVE',
-      coverImageUrl: r.coverImageUrl ?? null,
+      coverImageUrl: r.media?.coverImageUrl ?? null,
       totalBeds: total,
       occupiedBeds: occupied,
       reservedBeds: s?.reservedBeds ?? 0,
