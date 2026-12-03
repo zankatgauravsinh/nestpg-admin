@@ -1,4 +1,4 @@
-/** Domain models for the NestPG mock-data layer. */
+/** Domain models for the Zurapo mock-data layer. */
 
 export type PropertyType = 'PG' | 'HOSTEL' | 'CO_LIVING' | 'RENTAL';
 export type BedStatus = 'AVAILABLE' | 'OCCUPIED' | 'RESERVED' | 'MAINTENANCE' | 'BLOCKED';

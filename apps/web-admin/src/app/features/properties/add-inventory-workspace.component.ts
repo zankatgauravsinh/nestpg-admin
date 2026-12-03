@@ -19,7 +19,7 @@ interface Node {
 
 let SEQ = 1;
 const uid = () => 'n' + (SEQ++);
-const STORAGE = (pid: string) => `nestpg.inv-draft.${pid}`;
+const STORAGE = (pid: string) => `zurapo.inv-draft.${pid}`;
 
 const ROOM_TYPES = ['SINGLE', 'DOUBLE', 'TRIPLE', 'QUAD', 'DORMITORY', 'STUDIO'];
 const CAPACITY: Record<string, number> = { SINGLE: 1, DOUBLE: 2, TRIPLE: 3, QUAD: 4, DORMITORY: 6, STUDIO: 1 };

@@ -1,4 +1,4 @@
-# NestPG PMS — Screen Build Sequence
+# Zurapo PMS — Screen Build Sequence
 
 > The order to build/finish screens so dependencies land first and no screen
 > needs the architecture re-worked later. Each wave is independently shippable.

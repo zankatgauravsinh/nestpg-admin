@@ -1,6 +1,6 @@
-# NestPG — Storage & Media Management
+# Zurapo — Storage & Media Management
 
-Production media-upload system for the NestPG PMS monorepo. Covers property
+Production media-upload system for the Zurapo PMS monorepo. Covers property
 cover/gallery, building, room images, resident/owner avatars (public) and KYC
 documents, agreements, invoices, ticket attachments (private).
 
@@ -32,8 +32,8 @@ Reads:
 
 | Lib | Responsibility |
 |-----|----------------|
-| `@nestpg/storage` | `StorageService` (S3 client, key generation, MIME/size validation, presigned PUT/GET, HEAD/COPY/DELETE, public-URL resolution), `PresignedUrlService` (upload-intent orchestration), S3/config providers, scope rules. `@Global`. |
-| `@nestpg/media` | Generic `Media` entity + `MediaService` (presign/confirm/list/bulk-map/remove), `MediaOwnershipService`, `UploadsController` + `MediaController`. Exposes a light `@nestpg/media/service` entry to avoid a barrel import cycle. |
+| `@zurapo/storage` | `StorageService` (S3 client, key generation, MIME/size validation, presigned PUT/GET, HEAD/COPY/DELETE, public-URL resolution), `PresignedUrlService` (upload-intent orchestration), S3/config providers, scope rules. `@Global`. |
+| `@zurapo/media` | Generic `Media` entity + `MediaService` (presign/confirm/list/bulk-map/remove), `MediaOwnershipService`, `UploadsController` + `MediaController`. Exposes a light `@zurapo/media/service` entry to avoid a barrel import cycle. |
 
 `StorageModule` and `MediaModule` are wired in `apps/api/src/app.module.ts`.
 

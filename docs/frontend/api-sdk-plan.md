@@ -1,4 +1,4 @@
-# NestPG PMS — API SDK Layer Plan
+# Zurapo PMS — API SDK Layer Plan
 
 > The typed boundary between Angular and the backend. One service per backend
 > module under `core/data/`, all routed through `ApiService`. Screens call the

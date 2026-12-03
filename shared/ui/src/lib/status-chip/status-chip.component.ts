@@ -54,7 +54,7 @@ const DOT_CLASSES: Record<ChipVariant, string> = {
 };
 
 @Component({
-  selector: 'nestpg-status-chip',
+  selector: 'zurapo-status-chip',
   standalone: true,
   imports: [CommonModule],
   template: `

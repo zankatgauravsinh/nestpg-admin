@@ -1,4 +1,4 @@
-# NestPG — Pilot Release Plan
+# Zurapo — Pilot Release Plan
 
 Goal: validate real-world workflows with a small, supported cohort before a wider rollout. Feature-frozen during the pilot.
 

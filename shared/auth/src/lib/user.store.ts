@@ -1,6 +1,6 @@
 import { computed, inject } from '@angular/core';
 import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
-import { UserProfile, KycRecord, UserRole, KycStatus, UserStatus, Gender } from '@nestpg/models';
+import { UserProfile, KycRecord, UserRole, KycStatus, UserStatus, Gender } from '@zurapo/models';
 import { AuthStore } from './auth.store';
 
 interface UserState {
@@ -22,10 +22,10 @@ function mockProfile(role: UserRole, userId: string): UserProfile {
   return {
     id: userId,
     phone: '+919000000001',
-    email: `${role.toLowerCase()}@nestpg.dev`,
+    email: `${role.toLowerCase()}@zurapo.dev`,
     role,
     status: UserStatus.ACTIVE,
-    fullName: names[role] ?? 'NestPG User',
+    fullName: names[role] ?? 'Zurapo User',
     dateOfBirth: '1990-01-01',
     gender: Gender.MALE,
     addressLine1: '123 Main Street',

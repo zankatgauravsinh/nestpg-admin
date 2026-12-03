@@ -1,10 +1,10 @@
 import { Injectable } from '@angular/core';
-import { AuthTokens } from '@nestpg/models';
+import { AuthTokens } from '@zurapo/models';
 
 const KEYS = {
-  ACCESS:  'nestpg_access_token',
-  REFRESH: 'nestpg_refresh_token',
-  EXPIRES: 'nestpg_token_expires',
+  ACCESS:  'zurapo_access_token',
+  REFRESH: 'zurapo_refresh_token',
+  EXPIRES: 'zurapo_token_expires',
 } as const;
 
 @Injectable({ providedIn: 'root' })

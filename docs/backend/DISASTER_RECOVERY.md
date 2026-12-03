@@ -1,4 +1,4 @@
-# Disaster Recovery Plan — NestPG
+# Disaster Recovery Plan — Zurapo
 
 ## Objectives
 - **RPO (Recovery Point Objective): ≤ 24h** — daily `pg_dump` (deploy/backup/backup.sh @ 02:30 UTC).

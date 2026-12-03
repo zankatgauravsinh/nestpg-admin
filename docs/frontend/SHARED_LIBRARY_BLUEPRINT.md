@@ -1,8 +1,8 @@
 # Shared Library Blueprint
 
-**Platform:** NestPG  
-**Monorepo root:** `nestpg-platform/`  
-**Import alias prefix:** `@nestpg/`
+**Platform:** Zurapo  
+**Monorepo root:** `zurapo-platform/`  
+**Import alias prefix:** `@zurapo/`
 
 ---
 
@@ -12,29 +12,29 @@ All six libraries are **zero-business-logic** at definition time. They provide p
 
 ```
 shared/
-├── api/        @nestpg/api       HTTP SDK wrapper
-├── auth/       @nestpg/auth      Authentication & authorization
-├── ui/         @nestpg/ui        Design system components
-├── layouts/    @nestpg/layouts   Shell structure components
-├── models/     @nestpg/models    Domain type contracts
-└── utils/      @nestpg/utils     Pure helpers
+├── api/        @zurapo/api       HTTP SDK wrapper
+├── auth/       @zurapo/auth      Authentication & authorization
+├── ui/         @zurapo/ui        Design system components
+├── layouts/    @zurapo/layouts   Shell structure components
+├── models/     @zurapo/models    Domain type contracts
+└── utils/      @zurapo/utils     Pure helpers
 ```
 
 Dependency direction (no cycles):
 
 ```
-@nestpg/models   ← depended on by everything
-@nestpg/utils    ← depended on by ui, auth
-@nestpg/api      ← depends on models
-@nestpg/auth     ← depends on api, models
-@nestpg/ui       ← depends on models, utils
-@nestpg/layouts  ← depends on ui, auth, models
+@zurapo/models   ← depended on by everything
+@zurapo/utils    ← depended on by ui, auth
+@zurapo/api      ← depends on models
+@zurapo/auth     ← depends on api, models
+@zurapo/ui       ← depends on models, utils
+@zurapo/layouts  ← depends on ui, auth, models
 apps/*           ← depends on all shared libs
 ```
 
 ---
 
-## 1. `shared/api` → `@nestpg/api`
+## 1. `shared/api` → `@zurapo/api`
 
 ### Responsibility
 
@@ -94,7 +94,7 @@ shared/api/src/
 
 ---
 
-## 2. `shared/auth` → `@nestpg/auth`
+## 2. `shared/auth` → `@zurapo/auth`
 
 ### Responsibility
 
@@ -146,7 +146,7 @@ Structural directive that removes the host element from the DOM if the current u
 
 ---
 
-## 3. `shared/ui` → `@nestpg/ui`
+## 3. `shared/ui` → `@zurapo/ui`
 
 ### Responsibility
 
@@ -206,7 +206,7 @@ All components are styled using Angular Material M3 custom theme + Tailwind. The
 
 ---
 
-## 4. `shared/layouts` → `@nestpg/layouts`
+## 4. `shared/layouts` → `@zurapo/layouts`
 
 ### Responsibility
 
@@ -243,11 +243,11 @@ providers: [
 
 ---
 
-## 5. `shared/models` → `@nestpg/models`
+## 5. `shared/models` → `@zurapo/models`
 
 ### Responsibility
 
-Canonical TypeScript types for the entire platform. Single source of truth — apps and libraries all import types from here, never from the generated SDK models directly (the SDK models are re-exported through `@nestpg/api`; `@nestpg/models` holds hand-curated domain types and enums that are richer than the raw generated DTOs).
+Canonical TypeScript types for the entire platform. Single source of truth — apps and libraries all import types from here, never from the generated SDK models directly (the SDK models are re-exported through `@zurapo/api`; `@zurapo/models` holds hand-curated domain types and enums that are richer than the raw generated DTOs).
 
 ### Public API
 
@@ -283,7 +283,7 @@ export { PaginatedResponse<T> }
 export { PaginationParams }
 
 // Common
-export { AppError }          // re-exported from @nestpg/api
+export { AppError }          // re-exported from @zurapo/api
 ```
 
 ### Zero runtime dependencies
@@ -292,7 +292,7 @@ This library has no Angular, no RxJS, no HTTP. Pure TypeScript interfaces and en
 
 ---
 
-## 6. `shared/utils` → `@nestpg/utils`
+## 6. `shared/utils` → `@zurapo/utils`
 
 ### Responsibility
 
@@ -350,4 +350,4 @@ export { withSelectedItem }
 - HTTP calls
 - Angular services with injected state
 - Domain-specific logic
-- Any import from `@nestpg/api` or `@nestpg/auth`
+- Any import from `@zurapo/api` or `@zurapo/auth`

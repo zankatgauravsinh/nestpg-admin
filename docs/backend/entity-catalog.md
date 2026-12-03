@@ -1,4 +1,4 @@
-# NestPG PMS — Entity Catalog
+# Zurapo PMS — Entity Catalog
 
 > Traced from `backend/libs/**/entities/*.entity.ts` + migrations `V1_001 … V3_022`.
 > Every domain entity extends `BaseEntity`. Documentation only.

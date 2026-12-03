@@ -1,7 +1,7 @@
 import { Injectable, signal } from '@angular/core';
 
-const ACCESS = 'nestpg.access';
-const REFRESH = 'nestpg.refresh';
+const ACCESS = 'zurapo.access';
+const REFRESH = 'zurapo.refresh';
 
 /** Holds auth tokens (signal + localStorage). */
 @Injectable({ providedIn: 'root' })

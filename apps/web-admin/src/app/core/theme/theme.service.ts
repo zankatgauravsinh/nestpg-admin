@@ -2,7 +2,7 @@ import { Injectable, effect, signal } from '@angular/core';
 
 export type ThemeMode = 'light' | 'dark';
 
-const STORAGE_KEY = 'nestpg.theme';
+const STORAGE_KEY = 'zurapo.theme';
 
 /**
  * Signal-based theme service. Drives the `data-theme` attribute on <html>,

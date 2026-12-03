@@ -1,4 +1,4 @@
-# Production Go-Live Checklist — NestPG
+# Production Go-Live Checklist — Zurapo
 
 ## Infrastructure
 - [ ] **Dockerfile** for the API (multi-stage; `nx build api` → `node dist/apps/api/main.js`) — **MISSING, build before go-live**

@@ -1,4 +1,4 @@
-# NestPG PMS — Frontend Integration Guide, API Quality Audit & Readiness Report
+# Zurapo PMS — Frontend Integration Guide, API Quality Audit & Readiness Report
 
 > How to build each screen against the real backend, what's missing, and an honest
 > readiness scorecard. Cross-reference: `api-catalog.md`, `entity-catalog.md`,

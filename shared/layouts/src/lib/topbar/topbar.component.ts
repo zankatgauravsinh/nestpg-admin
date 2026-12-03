@@ -6,12 +6,12 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDividerModule } from '@angular/material/divider';
-import { AuthStore } from '@nestpg/auth';
-import { UserStore } from '@nestpg/auth';
-import { ThemeService } from '@nestpg/ui';
+import { AuthStore } from '@zurapo/auth';
+import { UserStore } from '@zurapo/auth';
+import { ThemeService } from '@zurapo/ui';
 
 @Component({
-  selector: 'nestpg-topbar',
+  selector: 'zurapo-topbar',
   standalone: true,
   imports: [
     CommonModule,

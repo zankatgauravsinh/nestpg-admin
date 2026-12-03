@@ -1,4 +1,4 @@
-# NestPG PMS — API Catalog
+# Zurapo PMS — API Catalog
 
 > **Source of truth:** traced directly from controllers/DTOs/services in `backend/libs/*`.
 > Documentation only — no behavior was changed. Last audited against the codebase at

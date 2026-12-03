@@ -1,4 +1,4 @@
-# Production Deployment Guide — NestPG (release/rc1)
+# Production Deployment Guide — Zurapo (release/rc1)
 
 ## 1. Environment Variables
 | Variable | Required | Notes |
@@ -35,7 +35,7 @@ npm run migrate:run     # ts-node typeorm migration:run --dataSource apps/api/sr
 - Connection pooling (PgBouncer transaction mode supported — `preparedStatements:false` already set).
 
 ## 6. Rollback Procedure
-1. **App:** redeploy the previous image tag (`docker compose -f docker-compose.prod.yml up -d` with prior `nestpg-api:<sha>`).
+1. **App:** redeploy the previous image tag (`docker compose -f docker-compose.prod.yml up -d` with prior `zurapo-api:<sha>`).
 2. **DB:** migrations are reversible — `npm run migrate:revert` reverts the latest migration (repeat per migration). Restore from backup only if a migration is destructive.
 3. Outbox `PENDING` events relay automatically post-rollback; jobs are idempotent and resume.
 

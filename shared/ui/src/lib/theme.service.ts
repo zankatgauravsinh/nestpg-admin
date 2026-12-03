@@ -4,7 +4,7 @@ import { isPlatformBrowser } from '@angular/common';
 export type Theme = 'light' | 'dark' | 'system';
 export type ResolvedTheme = 'light' | 'dark';
 
-const STORAGE_KEY = 'nestpg_theme';
+const STORAGE_KEY = 'zurapo_theme';
 
 @Injectable({ providedIn: 'root' })
 export class ThemeService {

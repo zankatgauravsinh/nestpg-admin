@@ -1,4 +1,4 @@
-# NestPG — Phase A Business Modules: Design
+# Zurapo — Phase A Business Modules: Design
 
 > Design-of-record for the 6 new modules (Payments, Invoices, Collections,
 > Notifications, Reviews, Visitor Management). Produced **before coding** per the
@@ -8,8 +8,8 @@
 
 | Concern | Existing pattern (reuse, do not reinvent) |
 |---------|-------------------------------------------|
-| Lib layout | Nx libs `libs/<name>/src`, alias `@nestpg/<name>`; `*.module.ts`, `entities/`, `dto/`, `enums/`, `*.service.ts`, `*.controller.ts`, `*.service.spec.ts` |
-| Entities | extend `BaseEntity` (`@nestpg/shared-utils`) → id/createdAt/updatedAt/deletedAt/createdBy/updatedBy; Postgres `enum` types; money = integer **paise** |
+| Lib layout | Nx libs `libs/<name>/src`, alias `@zurapo/<name>`; `*.module.ts`, `entities/`, `dto/`, `enums/`, `*.service.ts`, `*.controller.ts`, `*.service.spec.ts` |
+| Entities | extend `BaseEntity` (`@zurapo/shared-utils`) → id/createdAt/updatedAt/deletedAt/createdBy/updatedBy; Postgres `enum` types; money = integer **paise** |
 | Migrations | `migrations/V3_0XX__name.ts`, `MigrationInterface`, raw SQL, partial indexes `WHERE deleted_at IS NULL`; next free numbers start **V3_023** |
 | Transactions + events | `BookingTransactionService.run(qr => …)` + `writeOutbox(manager, aggregateType, aggregateId, EVENTS.X, payload)` inside the SAME tx |
 | Event bus | outbox → `OutboxRelayJob` (every 5s) republishes on `EventEmitter2`; consumers use `@OnEvent(EVENTS.X)`. Event names live in `libs/shared-utils/src/constants/events.ts` |

@@ -2,7 +2,7 @@ import { Component, input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 @Component({
-  selector: 'nestpg-skeleton',
+  selector: 'zurapo-skeleton',
   standalone: true,
   imports: [CommonModule],
   template: `
@@ -28,7 +28,7 @@ export class SkeletonComponent {
 
 /** Convenience component for a table skeleton */
 @Component({
-  selector: 'nestpg-table-skeleton',
+  selector: 'zurapo-table-skeleton',
   standalone: true,
   imports: [CommonModule],
   template: `

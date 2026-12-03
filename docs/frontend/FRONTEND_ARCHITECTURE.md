@@ -1,6 +1,6 @@
 # Frontend Architecture
 
-**Platform:** NestPG  
+**Platform:** Zurapo  
 **Stack:** Angular 20 · Nx Monorepo · NgRx Signals · Angular Material · Tailwind CSS  
 **Status:** Foundation Phase (F1)
 
@@ -8,10 +8,10 @@
 
 ## 1. Overview
 
-The frontend is structured as a single Nx monorepo under `nestpg-platform/`. It hosts four portal applications and a suite of shared libraries. All applications share one codebase, one build system, and one design language.
+The frontend is structured as a single Nx monorepo under `zurapo-platform/`. It hosts four portal applications and a suite of shared libraries. All applications share one codebase, one build system, and one design language.
 
 ```
-nestpg-platform/
+zurapo-platform/
 ├── apps/
 │   ├── admin/              # SUPER_ADMIN + OPS_ADMIN portal
 │   ├── owner/              # OWNER portal
@@ -84,29 +84,29 @@ Each app is an independent Angular 20 application with its own routing, lazy-loa
 
 ## 3. Shared Libraries
 
-Libraries are consumed via Nx path aliases (`@nestpg/api`, `@nestpg/auth`, etc.). No app imports directly from another app.
+Libraries are consumed via Nx path aliases (`@zurapo/api`, `@zurapo/auth`, etc.). No app imports directly from another app.
 
-### 3.1 `shared/api` → `@nestpg/api`
+### 3.1 `shared/api` → `@zurapo/api`
 
 Wraps the OpenAPI-generated SDK. Exports typed service classes, HTTP interceptors, and error-handling utilities. Never contains business logic. See [OPENAPI_STRATEGY.md](./OPENAPI_STRATEGY.md).
 
-### 3.2 `shared/auth` → `@nestpg/auth`
+### 3.2 `shared/auth` → `@zurapo/auth`
 
 Authentication and authorization primitives: token storage, refresh logic, role-based guards, permission directives. Exposes a single `AuthStore` (NgRx Signal Store). Never imports from feature libraries.
 
-### 3.3 `shared/ui` → `@nestpg/ui`
+### 3.3 `shared/ui` → `@zurapo/ui`
 
 Design system component library. Dumb, presentational only. No HTTP, no state stores. Every component is documented in [DESIGN_SYSTEM.md](./DESIGN_SYSTEM.md).
 
-### 3.4 `shared/layouts` → `@nestpg/layouts`
+### 3.4 `shared/layouts` → `@zurapo/layouts`
 
-Shell components: `AppShellComponent`, `SidebarComponent`, `TopbarComponent`, `PageWrapperComponent`. Imports `@nestpg/ui` and `@nestpg/auth` (for role-aware nav). Does not import feature libraries.
+Shell components: `AppShellComponent`, `SidebarComponent`, `TopbarComponent`, `PageWrapperComponent`. Imports `@zurapo/ui` and `@zurapo/auth` (for role-aware nav). Does not import feature libraries.
 
-### 3.5 `shared/models` → `@nestpg/models`
+### 3.5 `shared/models` → `@zurapo/models`
 
 Canonical TypeScript interfaces and enums derived from the OpenAPI spec. Single source of truth for domain types across all apps and libraries. Zero runtime dependencies.
 
-### 3.6 `shared/utils` → `@nestpg/utils`
+### 3.6 `shared/utils` → `@zurapo/utils`
 
 Pure functions, Angular pipes, RxJS operators, and form validators. No Angular services with state. No HTTP.
 
@@ -149,7 +149,7 @@ See [STATE_MANAGEMENT.md](./STATE_MANAGEMENT.md) for full strategy.
 
 ## 6. Routing Strategy
 
-Each app uses Angular 20 standalone routing with lazy-loaded route groups. Route guards come from `@nestpg/auth`.
+Each app uses Angular 20 standalone routing with lazy-loaded route groups. Route guards come from `@zurapo/auth`.
 
 ```
 Auth guard  →  Role guard  →  Feature route  →  Lazy-loaded component
@@ -161,7 +161,7 @@ Full route trees are documented in [ROUTES.md](./ROUTES.md).
 
 ## 7. API Integration
 
-All API calls go through `@nestpg/api`, generated from `docs/frontend/openapi.json` (69 endpoints, OpenAPI 3.0). The SDK is regenerated on every backend release. No app ever calls `HttpClient` directly.
+All API calls go through `@zurapo/api`, generated from `docs/frontend/openapi.json` (69 endpoints, OpenAPI 3.0). The SDK is regenerated on every backend release. No app ever calls `HttpClient` directly.
 
 See [OPENAPI_STRATEGY.md](./OPENAPI_STRATEGY.md).
 
@@ -256,7 +256,7 @@ All exports must go through `index.ts`. Internal implementation files are not pa
 ```
 apps/admin/src/environments/
 ├── environment.ts           # dev — API base: http://localhost:3000
-└── environment.prod.ts      # prod — API base: https://api.nestpg.in
+└── environment.prod.ts      # prod — API base: https://api.zurapo.com
 ```
 
 No secrets in environment files. All sensitive config via server-side injection or deployment environment variables.

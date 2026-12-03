@@ -1,4 +1,4 @@
-/** Generic API envelope used by the NestPG backend. */
+/** Generic API envelope used by the Zurapo backend. */
 export interface ApiResponse<T> {
   success?: boolean;
   data: T;

@@ -1,4 +1,4 @@
-# NestPG — Production Deployment Checklist
+# Zurapo — Production Deployment Checklist
 
 Last updated: RC3. Covers the `api` (NestJS) and `web-admin` (Angular) apps.
 

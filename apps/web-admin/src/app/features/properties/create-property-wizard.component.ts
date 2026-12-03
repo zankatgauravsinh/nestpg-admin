@@ -1,14 +1,16 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { firstValueFrom, lastValueFrom } from 'rxjs';
 import { PropertiesService } from '../../core/data/properties.service';
 import { UsersService, ApiUser, userDisplayName } from '../../core/data/users.service';
 import { UploadService } from '../../core/data/upload.service';
+import { SessionStore } from '../../core/auth/session.store';
 import { apiErrorMessage } from '../../core/http/api-error';
 import { IconComponent } from '../../shared/components/icon.component';
+import { LocationPickerComponent } from '../../shared/components/location-picker.component';
+import { LatLng } from '../../core/maps/google-maps.service';
 
 interface WizardData {
   // Step 1
@@ -27,7 +29,7 @@ interface WizardData {
   maintenanceCharges: number | null; utilityCharges: number | null; gstApplicable: boolean;
 }
 
-const STORAGE = 'nestpg.property-wizard';
+const STORAGE = 'zurapo.property-wizard';
 
 function blank(): WizardData {
   return {
@@ -44,7 +46,7 @@ function blank(): WizardData {
   selector: 'os-create-property-wizard',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, RouterLink, IconComponent],
+  imports: [FormsModule, RouterLink, IconComponent, LocationPickerComponent],
   template: `
     <!-- Header -->
     <div class="flex items-center justify-between mb-6">
@@ -127,13 +129,11 @@ function blank(): WizardData {
                 <div><label class="lbl">Pincode *</label><input [(ngModel)]="d.pincode" placeholder="560038" class="fld" /></div>
               </div>
               <div><label class="lbl">Full address *</label><input [(ngModel)]="d.addressLine1" placeholder="14, 100 Feet Road" class="fld" /></div>
-              <div class="grid sm:grid-cols-2 gap-4">
-                <div><label class="lbl">Latitude</label><input [(ngModel)]="d.latitude" (ngModelChange)="touch()" placeholder="12.9716" class="fld" /></div>
-                <div><label class="lbl">Longitude</label><input [(ngModel)]="d.longitude" (ngModelChange)="touch()" placeholder="77.5946" class="fld" /></div>
+              <div>
+                <label class="lbl">Exact location</label>
+                <p class="text-xs text-faint mb-2">Pin the entrance. Residents see it on the listing and can search near it; it’s needed before the owner can submit for review.</p>
+                <os-location-picker [value]="pin()" [address]="addressText()" (pinChange)="setPin($event)" />
               </div>
-              @if (mapUrl()) {
-                <div class="rounded-xl overflow-hidden border border-border"><iframe [src]="mapUrl()" class="w-full h-56" style="border:0" loading="lazy"></iframe></div>
-              } @else { <p class="text-xs text-faint flex items-center gap-1"><os-icon name="map" [size]="14" /> Enter latitude &amp; longitude to preview the map.</p> }
             </div>
           }
           @case (3) {
@@ -258,7 +258,7 @@ export class CreatePropertyWizardComponent {
   private readonly svc = inject(PropertiesService);
   private readonly usersSvc = inject(UsersService);
   private readonly router = inject(Router);
-  private readonly san = inject(DomSanitizer);
+  private readonly session = inject(SessionStore);
 
   private readonly uploads = inject(UploadService);
 
@@ -294,6 +294,12 @@ export class CreatePropertyWizardComponent {
   readonly managers = computed(() => this.users().filter((u) => u.role === 'PROP_MANAGER' || u.role === 'CARETAKER'));
   readonly owners = computed(() => this.users().filter((u) => u.role === 'PG_OWNER'));
 
+  /** Phone/name of the owner a property was attributed to, for the confirmation. */
+  ownerLabel(id: string): string {
+    const u = this.users().find((x) => x.id === id);
+    return u ? this.name(u) : 'the selected owner';
+  }
+
   protected readonly steps = [
     { n: 1, label: 'Basics' }, { n: 2, label: 'Location' }, { n: 3, label: 'Configuration' },
     { n: 4, label: 'Operations' }, { n: 5, label: 'Financials' }, { n: 6, label: 'Review' },
@@ -305,6 +311,10 @@ export class CreatePropertyWizardComponent {
   protected readonly amenities = ['WiFi', 'Parking', 'Laundry', 'Food', 'Housekeeping', 'Gym', 'Security'];
 
   constructor() {
+    // Arriving from an owner's portfolio ("create property for this owner")
+    // preselects that owner, so the attribution is visible before submission.
+    const preset = inject(ActivatedRoute).snapshot.queryParamMap.get('ownerId');
+    if (preset) this.d.ownerId = preset;
     // Auto-save (debounced via effect on a tick + step).
     effect(() => { this.tick(); this.step(); this.persist(); });
   }
@@ -347,12 +357,15 @@ export class CreatePropertyWizardComponent {
     return this.d.rentMin || this.d.rentMax ? `${f(this.d.rentMin)}${this.d.rentMin && this.d.rentMax ? ' – ' : ''}${f(this.d.rentMax)}` : '—';
   }
 
-  readonly mapUrl = computed<SafeResourceUrl | null>(() => {
+  /** The pin, from the wizard's text fields (kept as strings for the draft). */
+  readonly pin = computed<LatLng | null>(() => {
     this.tick();
-    const { latitude: la, longitude: lo } = this.d;
-    if (!la || !lo) return null;
-    return this.san.bypassSecurityTrustResourceUrl(`https://maps.google.com/maps?q=${encodeURIComponent(la)},${encodeURIComponent(lo)}&z=15&output=embed`);
+    const la = Number(this.d.latitude), lo = Number(this.d.longitude);
+    return this.d.latitude && this.d.longitude && Number.isFinite(la) && Number.isFinite(lo) ? { lat: la, lng: lo } : null;
   });
+  /** Re-read on every check: the address fields are plain ngModel bindings. */
+  addressText(): string { return [this.d.addressLine1, this.d.area, this.d.city, this.d.state, this.d.pincode].filter(Boolean).join(', '); }
+  setPin(p: LatLng): void { this.d.latitude = String(p.lat); this.d.longitude = String(p.lng); this.touch(); }
 
   readonly completion = computed(() => {
     this.tick(); this.step();
@@ -400,17 +413,31 @@ export class CreatePropertyWizardComponent {
     this.flashToast('Draft saved locally.');
   }
 
+  /**
+   * A4/D3 — the Owner selector used to be decorative: `payload()` never sent
+   * it, so a property "created for an owner" was silently created under the
+   * admin's own account. Choosing an owner now posts to the admin route, which
+   * validates the id server-side (must be a live PG_OWNER) and sets
+   * `ownerId` there; leaving it on "Me" keeps the original owner-self-scoped
+   * call. The client still proves nothing — the backend re-checks.
+   */
   create(): void {
     if (!this.validate(1) || !this.validate(2)) { this.step.set(this.d.name ? 2 : 1); return; }
     this.saving.set(true); this.error.set(null);
-    this.svc.create(this.payload() as never).subscribe({
+    const ownerId = this.d.ownerId?.trim();
+    const request = ownerId
+      ? this.svc.createForOwner(ownerId, this.payload() as never)
+      : this.svc.create(this.payload() as never);
+    request.subscribe({
       next: async (created) => {
         // Upload collected photos now that the property id exists (first = cover).
         try { await this.uploadPhotos(created.id); }
         catch { /* non-fatal: property is created; photos can be re-added later */ }
         this.saving.set(false);
         try { localStorage.removeItem(STORAGE); } catch { /* ignore */ }
-        this.flashToast('Property created.');
+        this.flashToast(created.ownerId && created.ownerId !== this.session.user()?.id
+          ? `Property created for ${this.ownerLabel(created.ownerId)}.`
+          : 'Property created.');
         this.router.navigate(['/properties']);
       },
       error: (e) => { this.saving.set(false); this.error.set(apiErrorMessage(e, 'Could not create property.')); },

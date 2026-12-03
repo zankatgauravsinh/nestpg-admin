@@ -1,9 +1,80 @@
 import { Injectable, inject } from '@angular/core';
 import { EMPTY, Observable, catchError, expand, forkJoin, map, of, reduce } from 'rxjs';
 import { ApiService } from '../api/api.service';
+import { ApiResponse } from '../api/api.types';
 import { Property, PropertyType } from './models';
 
-/** Raw property as returned by the NestPG backend. */
+/** One row of the Admin review queue — `GET /admin/properties` (A2). */
+export interface ReviewQueueRow {
+  id: string;
+  name: string;
+  propertyType: string;
+  status: string;
+  city: string;
+  areaLocality: string;
+  addressLine1: string;
+  state: string;
+  pincode: string;
+  createdAt: string;
+  updatedAt: string;
+  verifiedAt: string | null;
+  rejectionReason: string | null;
+  owner: { id: string; phone: string | null; status: string | null };
+  stats: RawBedStats;
+  minPricePaisa: number;
+  maxPricePaisa: number;
+  /** Cover from the `media` table — the source the server-side readiness rule counts. */
+  coverImageUrl: string | null;
+  photoCount: number;
+  /** The map pin, or null until the owner pins it. */
+  latitude?: number | null;
+  longitude?: number | null;
+  /** `hasDailyPrices`: every live bed has a daily rate (server rule BED_WITHOUT_DAILY_PRICE); `hasLocation`: pinned on the map (PROPERTY_HAS_NO_LOCATION). */
+  readiness: { hasBeds: boolean; hasPhotos: boolean; hasLocation?: boolean; hasDailyPrices: boolean; ready: boolean };
+}
+
+/** One row of `GET /admin/properties/without-location` — a listing with no map pin. */
+export interface PropertyWithoutLocation {
+  propertyId: string;
+  propertyName: string;
+  propertyStatus: string;
+  areaLocality: string;
+  city: string;
+  addressLine1?: string;
+  state?: string;
+  pincode?: string;
+  ownerPhone: string | null;
+  /** Confirmed or checked-in bookings: residents who can't find it on a map today. */
+  currentBookings: number;
+}
+
+/** One row of `GET /admin/beds/without-daily-price` — a live bed with no daily rate. */
+export interface BedWithoutDailyRate {
+  propertyId: string;
+  propertyName: string;
+  propertyStatus: string;
+  city: string;
+  ownerId: string;
+  /** The owner's phone — the same minimal identity the review queue shows. */
+  ownerPhone: string | null;
+  roomNumber: string;
+  bedId: string;
+  bedNumber: string;
+  bedStatus: string;
+  /** Monthly rent, paise. */
+  pricePaisa: number;
+}
+
+export interface ReviewQueueQuery {
+  status?: string;
+  city?: string;
+  ownerId?: string;
+  page?: number;
+  limit?: number;
+  sort?: 'oldest' | 'newest';
+}
+
+/** Raw property as returned by the Zurapo backend. */
 export interface RawBedStats {
   totalBeds: number;
   occupiedBeds: number;
@@ -11,11 +82,16 @@ export interface RawBedStats {
   availableBeds: number;
   maintenanceBeds: number;
   occupancyRate: number;
+  /** Live beds with no daily rate (admin / owner reads only). */
+  bedsWithoutDailyPrice?: number;
 }
 
 export interface RawProperty {
   id: string;
   name: string;
+  /** The map pin (decimals arrive as strings), null until pinned. */
+  latitude?: number | string | null;
+  longitude?: number | string | null;
   propertyType?: string;
   status?: string;
   city?: string;
@@ -34,7 +110,18 @@ export interface RawProperty {
   minPricePaisa?: number;
   maxPricePaisa?: number;
   ownerId?: string;
-  coverImageUrl?: string | null;
+  houseRules?: string[];
+  verifiedAt?: string | null;
+  rejectionReason?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
+  amenities?: { id: string; key?: string; label?: string }[];
+  /**
+   * Photos from the `media` table — the source the server-side submission rule
+   * counts, and the only cover the API returns (the legacy `coverImageUrl` /
+   * `mediaUrls` columns are no longer sent).
+   */
+  media?: { coverImageUrl: string | null; coverImageKey: string | null; gallery: { id: string; key: string; url: string | null }[] };
   /** Live bed statistics from the backend (source of truth). */
   stats?: RawBedStats;
 }
@@ -69,7 +156,7 @@ export class PropertiesService {
       city: r.city ?? '—',
       address: addr || '—',
       status: r.status ?? 'ACTIVE',
-      coverImageUrl: r.coverImageUrl ?? null,
+      coverImageUrl: r.media?.coverImageUrl ?? null,
       totalBeds: total,
       occupiedBeds: occupied,
       reservedBeds: s?.reservedBeds ?? 0,
@@ -166,6 +253,59 @@ export class PropertiesService {
     return this.api.put(`/properties/${id}/reject`, { reason });
   }
 
+  /**
+   * Beds with no daily rate (Super / Ops). A stay on one of these that ends
+   * part-way through a month can't be billed for those last days, and its
+   * property can't go to review. Like `reviewQueue`, a failure reaches the
+   * component — "could not load" must never read as "nothing missing".
+   */
+  bedsWithoutDailyRate(): Observable<{ total: number; beds: BedWithoutDailyRate[] }> {
+    return this.api.get<{ total: number; beds: BedWithoutDailyRate[] }>('/admin/beds/without-daily-price');
+  }
+
+  /** Listings with no map pin (Super / Ops). A failure reaches the component, like the daily-rate report. */
+  propertiesWithoutLocation(): Observable<{ total: number; properties: PropertyWithoutLocation[] }> {
+    return this.api.get<{ total: number; properties: PropertyWithoutLocation[] }>('/admin/properties/without-location');
+  }
+
+  /**
+   * Admin property review queue (A2).
+   *
+   * Deliberately NOT wrapped in `catchError(() => of([]))` like `portfolio()`:
+   * a reviewer must be able to tell "nothing is waiting" from "the queue could
+   * not be loaded". The error reaches the component, which renders a retry.
+   */
+  reviewQueue(q: ReviewQueueQuery = {}): Observable<ApiResponse<ReviewQueueRow[]>> {
+    return this.api.getPaged<ReviewQueueRow[]>('/admin/properties', {
+      status: q.status ?? 'PENDING_REVIEW',
+      city: q.city,
+      ownerId: q.ownerId,
+      page: q.page ?? 1,
+      limit: q.limit ?? 20,
+      sort: q.sort ?? 'oldest',
+    });
+  }
+
+  /**
+   * One owner's portfolio (A4) — the same `/admin/properties` contract the
+   * review queue uses, filtered by owner and status. No second listing API.
+   */
+  ownerPortfolio(ownerId: string, status?: string, page = 1, limit = 20): Observable<ApiResponse<ReviewQueueRow[]>> {
+    return this.api.getPaged<ReviewQueueRow[]>('/admin/properties', {
+      ownerId, status, page, limit, sort: 'newest',
+    });
+  }
+
+  /**
+   * Create a property FOR an owner (A4). Distinct from `create()`, which posts
+   * to the owner-self-scoped route where the backend takes the owner from the
+   * caller's token — the reason an admin's "create for owner" previously
+   * produced a property owned by the admin.
+   */
+  createForOwner(ownerId: string, dto: CreatePropertyPayload): Observable<RawProperty> {
+    return this.api.post<RawProperty>('/admin/properties', { ...dto, ownerId });
+  }
+
   /** Soft-delete / archive a property. */
   remove(id: string): Observable<unknown> {
     return this.api.delete(`/properties/${id}`);
@@ -181,4 +321,7 @@ export interface CreatePropertyPayload {
   state: string;
   pincode: string;
   description?: string;
+  /** The map pin; both or neither (LOCATION_INCOMPLETE), inside India (LOCATION_OUTSIDE_INDIA). */
+  latitude?: number;
+  longitude?: number;
 }

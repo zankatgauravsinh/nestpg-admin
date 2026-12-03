@@ -10,7 +10,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
     return next(req);
   }
 
-  const token = localStorage.getItem('nestpg_access_token');
+  const token = localStorage.getItem('zurapo_access_token');
   if (!token) return next(req);
 
   return next(

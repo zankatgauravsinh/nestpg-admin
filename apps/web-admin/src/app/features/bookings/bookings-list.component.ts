@@ -1,8 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { SessionStore } from '../../core/auth/session.store';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { BehaviorSubject, switchMap } from 'rxjs';
 import { BookingsService, ApiBooking, ApiReservation } from '../../core/data/bookings.service';
+import { holdState, reservationOptionLabel } from '../../core/data/reservation-display';
 import { apiErrorMessage } from '../../core/http/api-error';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
 import { MetricCardComponent } from '../../shared/components/metric-card.component';
@@ -25,6 +28,7 @@ type Mode = 'all' | 'check-in' | 'check-out';
   imports: [
     PageHeaderComponent, MetricCardComponent, SearchInputComponent,
     FormsModule, EntityAvatarComponent, StatusPillComponent, EmptyStateComponent, DrawerShellComponent, ModalComponent, IconComponent, InrPipe,
+    RouterLink,
   ],
   template: `
     <os-page-header [eyebrow]="eyebrow()" [title]="title()" [subtitle]="subtitle()">
@@ -104,6 +108,11 @@ type Mode = 'all' | 'check-in' | 'check-out';
             <div class="flex justify-between px-4 py-2.5"><span class="text-sm text-muted">Rent</span><span class="text-sm font-medium text-content">{{ b.rentPaisa | inr }}/mo</span></div>
             <div class="flex justify-between px-4 py-2.5"><span class="text-sm text-muted">Paid</span><span class="text-sm font-medium text-success">{{ b.totalPaidPaisa | inr }}</span></div>
           </div>
+          @if (canReadDeposits() && b.id) {
+            <!-- ADM-D.1 — read-only link to the booking's deposit history (settlements, refunds, disputes). -->
+            <a [routerLink]="['/finance/deposits', b.id]" data-testid="drawer-deposit-history"
+               class="inline-flex items-center gap-1 text-[13px] font-medium text-accent underline-offset-2 hover:underline">Deposit history</a>
+          }
         </div>
       }
       <div footer class="w-full">
@@ -157,15 +166,18 @@ type Mode = 'all' | 'check-in' | 'check-out';
       <form id="bkForm" class="space-y-4" (ngSubmit)="submitBooking()">
         <div>
           <label class="block text-[12px] font-medium text-muted mb-1.5">Active reservation *</label>
-          <select name="res" [(ngModel)]="reservationId" class="fld" [disabled]="!reservations().length">
-            <option value="" disabled>{{ reservations().length ? 'Select reservation' : 'No active reservations' }}</option>
-            @for (r of reservations(); track r.id) { <option [value]="r.id">{{ r.bedLabel ?? r.bedNumber ?? r.id.slice(0,8) }} · until {{ r.reservedUntil ?? '—' }}</option> }
+          <select name="res" [(ngModel)]="reservationId" (ngModelChange)="pickHold($event)" class="fld" [disabled]="!reservations().length">
+            <option value="" disabled>{{ reservations().length ? 'Select reservation' : 'No live holds' }}</option>
+            @for (r of reservations(); track r.id) { <option [value]="r.id">{{ holdOption(r) }}</option> }
           </select>
           <p class="text-[11px] text-faint mt-1.5">Reserve a bed first (Reservations → New reservation).</p>
         </div>
         <div>
           <label class="block text-[12px] font-medium text-muted mb-1.5">Monthly rent (₹) *</label>
           <input name="rent" type="number" [(ngModel)]="rent" placeholder="12000" class="fld" />
+          @if (quotedRent() !== null) {
+            <p class="text-[11px] text-faint mt-1.5" data-testid="quoted-rent">Quoted rent for this hold: {{ quotedRent()! | inr: 'full' }}. The booking must use this amount.</p>
+          }
         </div>
         @if (createErr()) { <p class="text-[13px] text-danger flex items-center gap-1.5"><os-icon name="error" [size]="15" /> {{ createErr() }}</p> }
       </form>
@@ -186,6 +198,9 @@ type Mode = 'all' | 'check-in' | 'check-out';
 })
 export class BookingsListComponent {
   readonly view = signal<ApiBooking | null>(null);
+  private readonly session = inject(SessionStore);
+  /** ADM-D.1 — the deposit-history route needs OPERATIONAL_READ (same as the backend read). */
+  readonly canReadDeposits = computed(() => this.session.hasCapability('OPERATIONAL_READ'));
   private readonly svc = inject(BookingsService);
   readonly mode = input<Mode>('all');
   readonly eyebrow = input('Bookings');
@@ -206,18 +221,43 @@ export class BookingsListComponent {
   protected reservationId = '';
   protected rent: number | null = null;
 
-  newBooking(): void {
-    this.reservationId = ''; this.rent = null; this.createErr.set(null);
-    this.showCreate.set(true);
-    this.svc.reservations().subscribe((rs) => this.reservations.set(rs.filter((r) => (r.status ?? 'ACTIVE').toUpperCase() === 'ACTIVE')));
+  /** The server's quote for the selected hold, in paise (null until known). */
+  readonly quotedRent = signal<number | null>(null);
+
+  /** Picking a hold fills in the server's quoted rent, so Ops never has to guess it. */
+  pickHold(id: string): void {
+    this.quotedRent.set(null);
+    if (!id) return;
+    this.svc.reservationQuote(id).subscribe((q) => {
+      if (!q || this.reservationId !== id) return;
+      this.quotedRent.set(q.rentPaisa);
+      this.rent = q.rentPaisa / 100;
+    });
   }
+
+  newBooking(): void {
+    this.reservationId = ''; this.rent = null; this.createErr.set(null); this.quotedRent.set(null);
+    this.showCreate.set(true);
+    // D4: only holds that can still be confirmed (ACTIVE and inside their 15 minutes).
+    this.svc.reservations().subscribe((rs) => this.reservations.set(rs.filter((r) => holdState(r).live)));
+  }
+
+  holdOption(r: ApiReservation): string { return reservationOptionLabel(r); }
 
   submitBooking(): void {
     if (!this.reservationId || !this.rent) { this.createErr.set('Pick a reservation and enter the monthly rent.'); return; }
     this.saving.set(true); this.createErr.set(null);
     this.svc.createBooking({ reservationId: this.reservationId, rentPaisa: this.rent * 100 }).subscribe({
       next: () => { this.saving.set(false); this.showCreate.set(false); this.msg.set('Booking created from reservation.'); this.reload$.next(); },
-      error: (e) => { this.saving.set(false); this.createErr.set(apiErrorMessage(e, 'Could not create booking.')); },
+      error: (e) => {
+        this.saving.set(false);
+        const msg = apiErrorMessage(e, 'Could not create booking.');
+        const q = this.quotedRent();
+        // Say what the rent must be, not just that it is wrong.
+        this.createErr.set(/rent mismatch/i.test(msg) && q !== null
+          ? `Rent mismatch: this hold's quoted rent is ₹${(q / 100).toLocaleString('en-IN')}. Use the quoted amount.`
+          : msg);
+      },
     });
   }
 

@@ -20,8 +20,8 @@ export interface ApiUser {
   kycStatus?: string;
   createdAt?: string;
   /** Resident avatar (derived public URL) + key, attached by the backend. */
+  /** Short-lived signed link (avatars are never public); refetch rather than cache. */
   avatarUrl?: string | null;
-  avatarKey?: string | null;
   /** Joined extended profile from the backend (holds the display name). */
   profile?: ApiUserProfile | null;
   [k: string]: unknown;

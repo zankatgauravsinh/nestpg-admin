@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
 
 const PALETTE = [
   'bg-[#1e293b] text-white',
@@ -16,9 +16,9 @@ const PALETTE = [
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @if (src()) {
+    @if (src() && src() !== brokenSrc()) {
       <img [src]="src()" alt="" class="rounded-full object-cover shrink-0 border border-border"
-        [style.width.px]="size()" [style.height.px]="size()" />
+        [style.width.px]="size()" [style.height.px]="size()" (error)="brokenSrc.set(src())" />
     } @else {
       <span
         class="inline-flex items-center justify-center rounded-full font-semibold shrink-0 select-none"
@@ -38,6 +38,11 @@ export class EntityAvatarComponent {
   readonly size = input<number>(36);
   /** Optional image URL; when set, renders the photo instead of initials. */
   readonly src = input<string | null>(null);
+  /**
+   * Avatar links are short-lived signed URLs; one that has expired (or failed)
+   * falls back to initials instead of a broken image. A new link shows again.
+   */
+  protected readonly brokenSrc = signal<string | null>(null);
 
   protected readonly initials = computed(() => {
     if (this.initialsInput()) return this.initialsInput()!;

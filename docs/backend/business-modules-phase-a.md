@@ -1,4 +1,4 @@
-# NestPG — Phase A Business Modules: Delivery & API Reference
+# Zurapo — Phase A Business Modules: Delivery & API Reference
 
 > Implementation record for the 6 Phase-A modules. Design rationale lives in
 > `business-modules-design.md`; this is the as-built API surface + verification.
@@ -9,12 +9,12 @@
 
 | Phase | Module | Lib | Migration | Tables | Tests |
 |-------|--------|-----|-----------|--------|-------|
-| 1 | Payments | `@nestpg/payments` | V3_023 | payments, payment_allocations, refunds, payment_transactions, payment_methods, payment_sequences | 5 |
-| 1 | Invoices | `@nestpg/invoices` | V3_024 | invoices, invoice_lines, invoice_payments, invoice_sequences | 3 |
-| 2 | Collections | `@nestpg/collections` | V3_025 | collection_reminders (+ read model over invoices/payments) | 3 |
-| 3 | Notifications | `@nestpg/notifications` | V3_026 | notifications, notification_templates, notification_preferences, notification_deliveries | 5 |
-| 4 | Reviews | `@nestpg/reviews` | V3_027 | reviews, review_aggregates | 3 |
-| 5 | Visitors | `@nestpg/visitors` | V3_028 | visitors, visitor_passes, visitor_logs, visitor_approvals | 2 |
+| 1 | Payments | `@zurapo/payments` | V3_023 | payments, payment_allocations, refunds, payment_transactions, payment_methods, payment_sequences | 5 |
+| 1 | Invoices | `@zurapo/invoices` | V3_024 | invoices, invoice_lines, invoice_payments, invoice_sequences | 3 |
+| 2 | Collections | `@zurapo/collections` | V3_025 | collection_reminders (+ read model over invoices/payments) | 3 |
+| 3 | Notifications | `@zurapo/notifications` | V3_026 | notifications, notification_templates, notification_preferences, notification_deliveries | 5 |
+| 4 | Reviews | `@zurapo/reviews` | V3_027 | reviews, review_aggregates | 3 |
+| 5 | Visitors | `@zurapo/visitors` | V3_028 | visitors, visitor_passes, visitor_logs, visitor_approvals | 2 |
 
 **Verification (every phase):** `nx build api` green · `nx test <lib>` green (21 total) · migration applied · routes live (401 protected / 403 bad signature / 200 public) · cron jobs + event subscribers registered · prior phases intact.
 

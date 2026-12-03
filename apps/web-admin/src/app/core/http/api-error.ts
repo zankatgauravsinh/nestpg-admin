@@ -1,4 +1,4 @@
-/** Extracts a human message from the NestPG error envelope `{ errors: [{code,message}] }`. */
+/** Extracts a human message from the Zurapo error envelope `{ errors: [{code,message}] }`. */
 export function apiErrorMessage(e: unknown, fallback = 'Something went wrong. Please try again.'): string {
   const body = (e as { error?: unknown })?.error as
     | { errors?: { message?: string }[]; message?: string | string[] }
@@ -23,6 +23,19 @@ function humanize(code: string): string {
     REJECTION_REASON_REQUIRED: 'A rejection reason is required.',
     TARGET_BED_NOT_AVAILABLE: 'That bed is no longer available.',
     BED_NUMBER_EXISTS_IN_ROOM: 'A bed with that number already exists in the room.',
+    RECONCILIATION_ALREADY_RESOLVED: 'Someone has already resolved this case.',
+    PAYMENT_ALREADY_SETTLED: 'Another capture has already settled this payment. Refund this one in Razorpay, then close the case.',
+    GATEWAY_PAYMENT_NOT_CAPTURED: 'Razorpay no longer shows this money as captured, so it can’t be accepted.',
+    GATEWAY_AMOUNT_CHANGED: 'Razorpay now reports a different amount from this case, so it can’t be accepted. Check the payment in Razorpay.',
+    GATEWAY_RECORD_MISMATCH: 'Razorpay’s record doesn’t belong to this order, so it can’t be accepted. Check the payment in Razorpay.',
+    CURRENCY_NOT_ACCEPTABLE: 'The money was captured in another currency. Refund it in Razorpay, then close the case.',
+    GATEWAY_REFUND_NOT_COMPLETE: 'Razorpay doesn’t show this money as fully refunded yet, so the case can’t be closed.',
+    REFUND_EXCEEDS_UNAPPLIED: 'That’s more than is still unapplied. Refresh the list: it may already have been refunded.',
+    LOCATION_INCOMPLETE: 'The map pin is incomplete. Place it again.',
+    LOCATION_OUTSIDE_INDIA: 'That pin isn’t in India. Move it to the property’s entrance.',
+    PROPERTY_HAS_NO_LOCATION: 'This property isn’t pinned on the map yet. The owner pins it in the Owner app: Edit property, then Address.',
+    BED_DAILY_RATE_NOT_SET: 'This bed has no daily rate yet, so it can’t take a new booking. Ask the owner to set it.',
+    BED_WITHOUT_DAILY_PRICE: 'Every bed needs a daily rate before this listing can be approved. Ask the owner to set the missing daily rates.',
   };
   return map[code] ?? code.replace(/_/g, ' ').toLowerCase().replace(/^\w/, (c) => c.toUpperCase());
 }

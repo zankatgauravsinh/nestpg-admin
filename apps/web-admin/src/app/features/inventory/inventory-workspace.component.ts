@@ -7,6 +7,7 @@ import { DatePipe } from '@angular/common';
 import { PropertiesService } from '../../core/data/properties.service';
 import { InventoryService, Board, BoardRoom, BoardFloor, BoardBuilding, ApiBed } from '../../core/data/inventory.service';
 import { BookingsService, ApiBooking, ApiReservation, paymentFromBooking } from '../../core/data/bookings.service';
+import { clock, holdExpiryLabel, holdState, holdStatus } from '../../core/data/reservation-display';
 import { UsersService, ApiUser, KycDocument, KycRecord, userDisplayName } from '../../core/data/users.service';
 import { CollectionsApiService } from '../../core/data/collections.service';
 import { InvoicesService, ApiInvoice } from '../../core/data/invoices.service';
@@ -41,7 +42,7 @@ interface Occupant {
   kycStatus: string;
   outstandingPaisa: number;
 }
-interface ReservedInfo { tenantName: string; reservedUntil: string | null; status: string }
+interface ReservedInfo { tenantName: string; reservedUntil: string | null; status: string; holdLabel: string }
 interface RoomStats {
   capacity: number; occupied: number; reserved: number; available: number;
   maintenance: number; blocked: number; pct: number; revenuePaisa: number;
@@ -545,7 +546,8 @@ const ROOM_TYPE_LABEL: Record<string, string> = {
               @if (reservation(); as r) {
                 <div class="space-y-0.5 text-[12px]">
                   <div class="flex justify-between"><span class="text-faint">Reserved by</span><span class="text-content font-medium">{{ r.tenantName }}</span></div>
-                  <div class="flex justify-between"><span class="text-faint">Expires</span><span class="text-content">{{ r.reservedUntil ? (r.reservedUntil | date:'dd MMM yy') : '—' }}</span></div>
+                  <div class="flex justify-between"><span class="text-faint">Hold</span><span class="text-content" data-testid="bed-hold-expiry">{{ r.holdLabel || '—' }}</span></div>
+                  <div class="flex justify-between"><span class="text-faint">Stay until</span><span class="text-content">{{ r.reservedUntil ? (r.reservedUntil | date:'dd MMM yy') : '—' }}</span></div>
                   <div class="flex justify-between"><span class="text-faint">Status</span><span class="text-content">{{ r.status }}</span></div>
                 </div>
               } @else { <p class="text-[12px] text-muted">No reservation detail available.</p> }
@@ -690,7 +692,7 @@ const ROOM_TYPE_LABEL: Record<string, string> = {
                   <p class="text-[11px] font-semibold uppercase tracking-wider text-faint mt-4 mb-2">Invoices</p>
                   <div class="rounded-xl border border-border divide-y divide-border-subtle">
                     @for (i of residentInvoiceRows(); track i.id) {
-                      <div class="flex justify-between px-4 py-2"><span class="text-sm text-muted">{{ i.invoice_number }} · {{ i.status }}</span><span class="text-sm text-content">{{ num(i.balance_paisa) | inr }}</span></div>
+                      <div class="flex justify-between px-4 py-2"><span class="text-sm text-muted">{{ i.invoiceNumber }} · {{ i.status }}</span><span class="text-sm text-content">{{ num(i.balancePaisa) | inr }}</span></div>
                     }
                   </div>
                 }
@@ -1324,7 +1326,7 @@ export class InventoryWorkspaceComponent {
       });
     } else if (st === 'RESERVED') {
       const r = this.reservationsList().find((x) => x.bedId === b.id && (x.status ?? 'ACTIVE').toUpperCase() === 'ACTIVE');
-      if (r) this.reservation.set({ tenantName: r.tenantName || 'Reserved', reservedUntil: (r['reservedUntil'] as string) ?? (r['reserved_until'] as string) ?? null, status: r.status ?? 'ACTIVE' });
+      if (r) this.reservation.set({ tenantName: r.tenantName || 'Reserved', reservedUntil: (r['reservedUntil'] as string) ?? (r['reserved_until'] as string) ?? null, status: holdStatus(r), holdLabel: holdExpiryLabel(r) });
     }
   }
 
@@ -1399,9 +1401,9 @@ export class InventoryWorkspaceComponent {
     });
   }
   private computeFinance(invoices: ApiInvoice[], payments: ApiPayment[], rentPaisa: number, deposit: number): void {
-    const outstanding = invoices.reduce((s, i) => s + paise(i.balance_paisa), 0);
-    const openInvoices = invoices.filter((i) => paise(i.balance_paisa) > 0)
-      .sort((a, b) => (a.due_date ?? '').localeCompare(b.due_date ?? ''));
+    const outstanding = invoices.reduce((s, i) => s + paise(i.balancePaisa), 0);
+    const openInvoices = invoices.filter((i) => paise(i.balancePaisa) > 0)
+      .sort((a, b) => (a.dueDate ?? '').localeCompare(b.dueDate ?? ''));
     const succeeded = payments.filter((p) => p.status === 'SUCCESS' || p.status === 'PARTIAL')
       .sort((a, b) => (b.paid_at ?? b.created_at ?? '').localeCompare(a.paid_at ?? a.created_at ?? ''));
     const last = succeeded[0] ?? null;
@@ -1414,7 +1416,7 @@ export class InventoryWorkspaceComponent {
       invoiceCount: invoices.length,
       paymentCount: payments.length,
       lastPayment: last ? { id: last.id, amountPaisa: paise(last.amount_paisa), date: last.paid_at ?? last.created_at ?? null, method: last.method } : null,
-      nextDueDate: openInvoices[0]?.due_date ?? null,
+      nextDueDate: openInvoices[0]?.dueDate ?? null,
       status,
       firstOpenInvoiceId: openInvoices[0]?.id ?? null,
     });
@@ -1550,7 +1552,7 @@ export class InventoryWorkspaceComponent {
     const bk = this.bookingForBed(bed.id);
     const out = this.outstandingForBooking(bk);
     const checkoutIn = this.daysUntil((bk?.['checkOutDate'] as string) ?? null);
-    const overdueInvoice = this.overdueInvoices().some((i) => bk && i.booking_id === bk.id);
+    const overdueInvoice = this.overdueInvoices().some((i) => bk && i.bookingId === bk.id);
     if (overdueInvoice || (out > 0 && checkoutIn !== null && checkoutIn < 0)) return { level: 'red', label: 'Overdue' };
     if (out > 0) return { level: 'yellow', label: 'Payment due' };
     if (checkoutIn !== null && checkoutIn >= 0 && checkoutIn <= 3) return { level: 'yellow', label: 'Checkout soon' };
@@ -1633,13 +1635,16 @@ export class InventoryWorkspaceComponent {
     // Payment overdue (property-scoped overdue invoices — real filtered query).
     const overdue = this.overdueInvoices();
     if (overdue.length) out.push({ id: 'a-overdue', kind: 'PAYMENT', icon: 'error', label: 'Payment overdue', detail: `${overdue.length} overdue invoice${overdue.length > 1 ? 's' : ''}`, cls: 'text-danger bg-danger-subtle', link: '/finance/collections' });
-    // Reservation expiring within 24h.
-    const expiring = this.reservationsList().filter((r) => {
-      if (r.propertyId && r.propertyId !== this.propertyId) return false;
-      const d = this.daysUntil(r.reservedUntil ?? null);
-      return (r.status ?? 'ACTIVE').toUpperCase() === 'ACTIVE' && d !== null && d >= 0 && d <= 1;
-    });
-    if (expiring.length) out.push({ id: 'a-resv', kind: 'RESERVATION', icon: 'schedule', label: 'Reservation expiring', detail: `${expiring.length} within 24h`, cls: 'text-warning bg-warning-subtle', link: '/bookings/reservations' });
+    // Beds on a live 15-minute hold (pay to confirm), soonest lapse first. This used
+    // to read the STAY end (reservedUntil) as the hold's expiry, so its "within 24h"
+    // window was meaningless for a hold that lasts 15 minutes.
+    const live = this.reservationsList()
+      .filter((r) => (!r.propertyId || r.propertyId === this.propertyId) && holdState(r).live)
+      .sort((a, b) => String(a.expiresAt).localeCompare(String(b.expiresAt)));
+    if (live.length) {
+      const first = holdState(live[0]).expiresAt!;
+      out.push({ id: 'a-resv', kind: 'RESERVATION', icon: 'schedule', label: live.length > 1 ? 'Beds on hold' : 'Bed on hold', detail: `${live.length} awaiting payment · first lapses at ${clock(first)}`, cls: 'text-warning bg-warning-subtle', link: '/bookings/reservations' });
+    }
     // Move-out tomorrow.
     const moveout = this.bookings().filter((b) => b.status === 'CHECKED_IN' && this.daysUntil((b['checkOutDate'] as string) ?? null) === 1);
     if (moveout.length) out.push({ id: 'a-moveout', kind: 'MOVEOUT', icon: 'logout', label: 'Move-out tomorrow', detail: `${moveout.length} resident${moveout.length > 1 ? 's' : ''}`, cls: 'text-warning bg-warning-subtle', link: '/bookings/check-out' });
@@ -1799,7 +1804,9 @@ export class InventoryWorkspaceComponent {
   private rSnap = '';
 
   /** Deleting is restricted to owner / super-admin on the backend; mirror it in the UI. */
-  canDelete(): boolean { return this.session.role() !== 'MANAGER'; }
+  /** Inventory writes are PROPERTY_OPERATIONS; the backend narrows DELETE
+   *  further to owner/SUPER_ADMIN, which A3 leaves untouched. */
+  canDelete(): boolean { return this.session.hasCapability('PROPERTY_OPERATIONS'); }
 
   floorEntity(floorNo: number): BoardFloor | null {
     return this.board().floors.find((f) => f.buildingId === this.building() && f.floorNumber === floorNo) ?? null;

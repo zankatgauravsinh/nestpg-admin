@@ -1,4 +1,4 @@
-# NestPG PMS — State Management Plan (Signals)
+# Zurapo PMS — State Management Plan (Signals)
 
 > No NgRx/Redux. State is **signals**, scoped as tightly as possible. This
 > defines where each kind of state lives and the patterns to use, so screens
