@@ -1,6 +1,6 @@
 # State Management Strategy
 
-**Platform:** NestPG  
+**Platform:** Zurapo  
 **Architecture:** Signals-first · NgRx Signal Store · RxJS at the boundary only
 
 ---
@@ -31,7 +31,7 @@ Angular 20 makes signals the primary reactive primitive. The state strategy foll
 ## 3. Authentication State
 
 **Location:** `shared/auth/src/lib/auth.store.ts`  
-**Library:** `@nestpg/auth`
+**Library:** `@zurapo/auth`
 
 ### Shape
 
@@ -79,7 +79,7 @@ Tokens are persisted to `localStorage` (access + refresh). On app init, `AuthSto
 ## 4. User Profile State
 
 **Location:** `shared/auth/src/lib/user.store.ts`  
-**Library:** `@nestpg/auth`
+**Library:** `@zurapo/auth`
 
 ### Shape
 
@@ -131,7 +131,7 @@ resolvedTheme: Signal<'light' | 'dark'>   // 'system' resolves via matchMedia
 
 ### Persistence
 
-User preference stored in `localStorage` under key `nestpg_theme`. Default: `'system'`.
+User preference stored in `localStorage` under key `zurapo_theme`. Default: `'system'`.
 
 ### Application
 

@@ -1,6 +1,6 @@
 # OpenAPI Strategy
 
-**Platform:** NestPG  
+**Platform:** Zurapo  
 **Source spec:** `docs/frontend/openapi.json`  
 **Backend spec (frozen):** `backend/openapi.rc1.json`  
 **Endpoint count:** 69  

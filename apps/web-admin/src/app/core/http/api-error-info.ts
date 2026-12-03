@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 
 /**
- * ADM-D.1 — structured reading of the NestPG error envelope.
+ * ADM-D.1 — structured reading of the Zurapo error envelope.
  *
  * `AllExceptionsFilter` always puts the DOMAIN code in `errors[0].message`:
  *   • `new BadRequestException('CODE')`      → code = reason phrase ("Bad Request"), message = "CODE"

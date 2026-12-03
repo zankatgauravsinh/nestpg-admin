@@ -17,7 +17,7 @@ export const TARGET_LABEL: Record<DisputeTargetType, string> = {
 export const STATUS_LABEL: Record<DisputeStatus, string> = { OPEN: 'Open', RESOLVED: 'Resolved', WITHDRAWN: 'Withdrawn' };
 export const STATUS_TONE: Record<DisputeStatus, PillTone> = { OPEN: 'warning', RESOLVED: 'success', WITHDRAWN: 'neutral' };
 export const SIDE_LABEL: Record<DisputeSide | 'SYSTEM', string> = {
-  TENANT: 'Resident', OWNER: 'Property', ADMIN: 'NestPG admin', SYSTEM: 'System',
+  TENANT: 'Resident', OWNER: 'Property', ADMIN: 'Zurapo admin', SYSTEM: 'System',
 };
 export const FINDING_LABEL: Record<DisputeFinding, string> = { UPHELD: 'Upheld', DISMISSED: 'Dismissed', INCONCLUSIVE: 'Inconclusive' };
 export const EFFECT_LABEL: Record<DisputeEffect, string> = {
@@ -28,7 +28,7 @@ export const EFFECT_LABEL: Record<DisputeEffect, string> = {
 /** What applying the effect does, as the backend implements it (M-C.4.3). No figures are computed here. */
 export const EFFECT_APPLY_TEXT: Record<DisputeEffect, string> = {
   NONE: 'Nothing to apply.',
-  OFFLINE_REFUND_CONFIRMED: 'Marks this settlement as refunded (returned offline). No gateway refund is made and no money is sent by NestPG.',
+  OFFLINE_REFUND_CONFIRMED: 'Marks this settlement as refunded (returned offline). No gateway refund is made and no money is sent by Zurapo.',
   SETTLEMENT_SUPERSEDED: 'Creates a revised settlement under the derivation rule below. The current settlement is kept unchanged as history. Any refund then follows the usual rail.',
 };
 
@@ -144,7 +144,7 @@ export function disputeErrorCopy(e: ApiErrorInfo): DisputeErrorCopy {
     case 'DISPUTE_TARGET_INVALID': return { message: 'The selected item does not match the case type.', refresh: false };
     case 'DISPUTE_TARGET_INELIGIBLE': return { message: INELIGIBLE[detail] ?? 'This item cannot be disputed right now.', refresh: true };
     case 'DISPUTE_ALREADY_OPEN': return { message: 'A case is already open on this item.', refresh: true, linkDisputeId: link('disputeId'), linkLabel: 'Open the existing case' };
-    case 'DISPUTE_LIFETIME_CAP_REACHED': return { message: 'NestPG admins have already opened the maximum number of cases (2) on this item.', refresh: false };
+    case 'DISPUTE_LIFETIME_CAP_REACHED': return { message: 'Zurapo admins have already opened the maximum number of cases (2) on this item.', refresh: false };
     case 'DISPUTE_PARENT_NOT_RESOLVED': return { message: 'Only a resolved case can be reconsidered.', refresh: true };
     case 'DISPUTE_CHAIN_LIMIT': return { message: 'This case is already a reconsideration and cannot be reconsidered again.', refresh: true };
     case 'DISPUTE_ALREADY_SUPERSEDED': return { message: 'A reconsideration of this case already exists.', refresh: true, linkDisputeId: link('disputeId'), linkLabel: 'Open the reconsideration' };

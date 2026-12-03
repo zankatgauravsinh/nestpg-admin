@@ -10,8 +10,8 @@ import { clock } from '../../core/data/reservation-display';
 
 const LIST = environment.apiBase + '/reservations';
 const user: CurrentUser = {
-  id: 'u-1', name: 'Ops', email: 'o@nestpg.test', role: 'SUPER_ADMIN',
-  backendRole: 'OPS_ADMIN', initials: 'O', organization: 'NestPG', capabilities: [],
+  id: 'u-1', name: 'Ops', email: 'o@zurapo.test', role: 'SUPER_ADMIN',
+  backendRole: 'OPS_ADMIN', initials: 'O', organization: 'Zurapo', capabilities: [],
 };
 
 /** Exactly what `GET /reservations` returns since D4: the hold plus its labels. */

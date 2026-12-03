@@ -19,8 +19,8 @@ describe('Admin login — no dead self-service paths', () => {
     expect(t).not.toMatch(/OTP/);
     expect(t).not.toMatch(/Create organization/);
     expect((f.nativeElement as HTMLElement).querySelector('a[href*="/auth/"]')).toBeNull();
-    expect(t).toContain('Ask your NestPG administrator');
-    expect(t).toContain('Staff accounts are created by a NestPG administrator');
+    expect(t).toContain('Ask your Zurapo administrator');
+    expect(t).toContain('Staff accounts are created by a Zurapo administrator');
   });
 
   it.each(['/auth/register', '/auth/forgot-password', '/auth/reset-password', '/auth'])('%s lands on /auth/login', async (url) => {

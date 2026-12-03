@@ -6,7 +6,7 @@ import { BookingsListComponent } from './bookings-list.component';
 import { SessionStore } from '../../core/auth/session.store';
 import { CurrentUser } from '../../core/models/role.model';
 
-const ops: CurrentUser = { id: 'u-1', name: 'Ops', email: 'o@nestpg.test', role: 'SUPER_ADMIN', backendRole: 'OPS_ADMIN', initials: 'O', organization: 'NestPG', capabilities: ['BOOKING_OPERATIONS', 'OPERATIONAL_READ'] as never };
+const ops: CurrentUser = { id: 'u-1', name: 'Ops', email: 'o@zurapo.test', role: 'SUPER_ADMIN', backendRole: 'OPS_ADMIN', initials: 'O', organization: 'Zurapo', capabilities: ['BOOKING_OPERATIONS', 'OPERATIONAL_READ'] as never };
 const hold = { id: 'res-1', bedId: 'bed-1', status: 'ACTIVE', expiresAt: new Date(Date.now() + 10 * 60_000).toISOString(), reservedFrom: '2026-12-01', reservedUntil: '2026-12-31', tenantName: 'Riya', propertyName: 'Sunrise', roomNumber: '101', bedNumber: 'B1' };
 const page = (data: unknown[]) => ({ success: true, data, meta: { page: 1, limit: 20, total: data.length, totalPages: 1 } });
 

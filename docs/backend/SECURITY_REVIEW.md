@@ -1,4 +1,4 @@
-# Phase 18 Security Review — NestPG
+# Phase 18 Security Review — Zurapo
 
 ## Authentication & Rate Limiting
 - Auth bootstrap routes (register/login/verify-otp/send-otp/refresh) are public by design (no global guard).

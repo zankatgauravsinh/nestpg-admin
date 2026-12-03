@@ -22,7 +22,7 @@ export interface GoogleMapsApi {
   Geocoder: new () => { geocode(req: { address: string; region?: string }): Promise<{ results: Array<{ geometry: { location: GLatLng } }> }> };
   importLibrary?: (name: string) => Promise<unknown>;
 }
-type MapsWindow = Window & { google?: { maps?: GoogleMapsApi }; __nestpgAdminMapsReady?: () => void; gm_authFailure?: () => void };
+type MapsWindow = Window & { google?: { maps?: GoogleMapsApi }; __zurapoAdminMapsReady?: () => void; gm_authFailure?: () => void };
 
 export const INDIA_CENTER: LatLng = { lat: 21.15, lng: 79.09 };
 
@@ -57,10 +57,10 @@ export class GoogleMapsService {
 
   private inject(key: string, w: MapsWindow): Promise<GoogleMapsApi> {
     return new Promise<GoogleMapsApi>((resolve, reject) => {
-      const fail = () => { clearTimeout(timer); document.getElementById('nestpg-admin-maps')?.remove(); reject(new Error('maps unavailable')); };
+      const fail = () => { clearTimeout(timer); document.getElementById('zurapo-admin-maps')?.remove(); reject(new Error('maps unavailable')); };
       const timer = setTimeout(fail, 20_000);
       w.gm_authFailure = () => this.status.set('failed');
-      w.__nestpgAdminMapsReady = () => {
+      w.__zurapoAdminMapsReady = () => {
         clearTimeout(timer);
         const maps = w.google?.maps;
         if (!maps) { fail(); return; }
@@ -68,9 +68,9 @@ export class GoogleMapsService {
         Promise.all(libs).then(() => { this.status.set('ready'); resolve(maps); }, fail);
       };
       const s = document.createElement('script');
-      s.id = 'nestpg-admin-maps';
+      s.id = 'zurapo-admin-maps';
       s.async = true;
-      s.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&v=weekly&loading=async&region=IN&language=en&callback=__nestpgAdminMapsReady`;
+      s.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&v=weekly&loading=async&region=IN&language=en&callback=__zurapoAdminMapsReady`;
       s.addEventListener('error', fail, { once: true });
       document.head.appendChild(s);
     });

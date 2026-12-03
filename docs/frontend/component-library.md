@@ -1,4 +1,4 @@
-# NestPG PMS — Shared Component Library (`os-*`)
+# Zurapo PMS — Shared Component Library (`os-*`)
 
 > The presentational kit every screen composes from. Existing components are
 > marked **[built]**; the rest are the agreed contracts to add. All are

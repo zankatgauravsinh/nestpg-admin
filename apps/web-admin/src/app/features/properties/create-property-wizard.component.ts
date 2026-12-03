@@ -29,7 +29,7 @@ interface WizardData {
   maintenanceCharges: number | null; utilityCharges: number | null; gstApplicable: boolean;
 }
 
-const STORAGE = 'nestpg.property-wizard';
+const STORAGE = 'zurapo.property-wizard';
 
 function blank(): WizardData {
   return {

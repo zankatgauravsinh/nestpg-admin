@@ -6,7 +6,7 @@ import {
   TemplateRef,
   ViewContainerRef,
 } from '@angular/core';
-import { UserRole } from '@nestpg/models';
+import { UserRole } from '@zurapo/models';
 import { AuthStore } from '../auth.store';
 import { effect } from '@angular/core';
 

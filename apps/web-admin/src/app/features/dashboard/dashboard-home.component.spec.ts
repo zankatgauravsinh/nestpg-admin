@@ -6,7 +6,7 @@ import { DashboardHomeComponent } from './dashboard-home.component';
 import { SessionStore } from '../../core/auth/session.store';
 import { CurrentUser } from '../../core/models/role.model';
 
-const admin = (backendRole: string): CurrentUser => ({ id: 'u-1', name: 'A', email: 'a@nestpg.test', role: 'SUPER_ADMIN', backendRole, initials: 'A', organization: 'NestPG', capabilities: [] });
+const admin = (backendRole: string): CurrentUser => ({ id: 'u-1', name: 'A', email: 'a@zurapo.test', role: 'SUPER_ADMIN', backendRole, initials: 'A', organization: 'Zurapo', capabilities: [] });
 
 describe('DashboardHomeComponent — each admin lands where their access works', () => {
   let http: HttpTestingController;

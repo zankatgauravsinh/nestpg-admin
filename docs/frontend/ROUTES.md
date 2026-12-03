@@ -1,6 +1,6 @@
 # Route Architecture
 
-**Platform:** NestPG  
+**Platform:** Zurapo  
 **Status:** Architecture only — no implementation  
 **Guards:** `AuthGuard` + `RoleGuard` on all authenticated routes
 
@@ -19,7 +19,7 @@
 
 ## 1. Admin Portal (`apps/admin`)
 
-Base: served on a dedicated subdomain or path (e.g., `admin.nestpg.in` or `/admin`)
+Base: served on a dedicated subdomain or path (e.g., `admin.zurapo.com` or `/admin`)
 
 ```
 /
@@ -73,7 +73,7 @@ Base: served on a dedicated subdomain or path (e.g., `admin.nestpg.in` or `/admi
 
 ## 2. Owner Portal (`apps/owner`)
 
-Base: `owner.nestpg.in` or `/owner`
+Base: `owner.zurapo.com` or `/owner`
 
 ```
 /
@@ -127,7 +127,7 @@ Base: `owner.nestpg.in` or `/owner`
 
 ## 3. Manager Portal (`apps/manager`)
 
-Base: `manager.nestpg.in` or `/manager`
+Base: `manager.zurapo.com` or `/manager`
 
 ```
 /
@@ -176,7 +176,7 @@ Base: `manager.nestpg.in` or `/manager`
 
 ## 4. Tenant Portal (`apps/tenant`)
 
-Base: `nestpg.in` or `/`  
+Base: `zurapo.com` or `/`  
 PWA-enabled. Capacitor mobile target (Phase F4+).
 
 ```

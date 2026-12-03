@@ -6,7 +6,7 @@ import { SuperAdminDashboardComponent } from './super-admin-dashboard.component'
 import { SessionStore } from '../../core/auth/session.store';
 import { CurrentUser } from '../../core/models/role.model';
 
-const admin = (backendRole: string): CurrentUser => ({ id: 'u-1', name: 'A', email: 'a@nestpg.test', role: 'SUPER_ADMIN', backendRole, initials: 'A', organization: 'NestPG', capabilities: [] });
+const admin = (backendRole: string): CurrentUser => ({ id: 'u-1', name: 'A', email: 'a@zurapo.test', role: 'SUPER_ADMIN', backendRole, initials: 'A', organization: 'Zurapo', capabilities: [] });
 
 /** Every figure on the platform dashboard is live or absent — never a placeholder. */
 describe('SuperAdminDashboardComponent — no placeholder figures', () => {

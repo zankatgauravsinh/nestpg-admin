@@ -74,7 +74,7 @@ export interface ReviewQueueQuery {
   sort?: 'oldest' | 'newest';
 }
 
-/** Raw property as returned by the NestPG backend. */
+/** Raw property as returned by the Zurapo backend. */
 export interface RawBedStats {
   totalBeds: number;
   occupiedBeds: number;

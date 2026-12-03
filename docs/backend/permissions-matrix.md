@@ -1,4 +1,4 @@
-# NestPG PMS — Permissions Matrix
+# Zurapo PMS — Permissions Matrix
 
 > Derived from `@Roles`, `@UseGuards`, `@Public`, and in-service ownership checks.
 > Columns abbreviated: **SA**=SUPER_ADMIN, **OA**=OPS_ADMIN, **FA**=FINANCE_ADMIN,

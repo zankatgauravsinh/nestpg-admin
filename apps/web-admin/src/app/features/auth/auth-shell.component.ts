@@ -22,7 +22,7 @@ import { IconComponent } from '../../shared/components/icon.component';
             <div class="w-10 h-10 bg-accent rounded-xl flex items-center justify-center">
               <os-icon name="domain" [size]="22" [fill]="true" />
             </div>
-            <span class="text-xl font-bold text-white tracking-tight">NestPG</span>
+            <span class="text-xl font-bold text-white tracking-tight">ZURAPO</span>
           </div>
 
           <div class="max-w-xl">
@@ -62,7 +62,7 @@ import { IconComponent } from '../../shared/components/icon.component';
             <div class="w-8 h-8 bg-accent rounded-lg flex items-center justify-center">
               <os-icon name="domain" [size]="18" [fill]="true" />
             </div>
-            <span class="text-lg font-bold text-content tracking-tight">NestPG</span>
+            <span class="text-lg font-bold text-content tracking-tight">ZURAPO</span>
           </div>
           <router-outlet />
         </div>

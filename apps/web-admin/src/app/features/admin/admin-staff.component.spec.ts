@@ -12,7 +12,7 @@ const STAFF = url('/admin/staff');
 const SUPER: Capability[] = ['ROLE_ADMINISTRATION', 'USER_OPERATIONS', 'OPERATIONAL_READ'];
 
 const row = (over: Record<string, unknown> = {}) => ({
-  id: 's-1', phone: '9900000002', email: 'ops@nestpg.in', role: 'OPS_ADMIN', status: 'ACTIVE',
+  id: 's-1', phone: '9900000002', email: 'ops@zurapo.com', role: 'OPS_ADMIN', status: 'ACTIVE',
   lastLoginAt: '2026-09-20T10:00:00.000Z', createdAt: '2026-09-01T10:00:00.000Z',
   updatedAt: '2026-09-20T10:00:00.000Z', ...over,
 });
@@ -29,8 +29,8 @@ describe('AdminStaffComponent', () => {
     });
     http = TestBed.inject(HttpTestingController);
     session = TestBed.inject(SessionStore);
-    session.setUser({ id: 'me-1', name: 'Super', email: 's@nestpg.test', role: 'SUPER_ADMIN',
-      backendRole: 'SUPER_ADMIN', initials: 'S', organization: 'NestPG', capabilities });
+    session.setUser({ id: 'me-1', name: 'Super', email: 's@zurapo.test', role: 'SUPER_ADMIN',
+      backendRole: 'SUPER_ADMIN', initials: 'S', organization: 'Zurapo', capabilities });
     const f = TestBed.createComponent(AdminStaffComponent);
     f.detectChanges();
     return f;

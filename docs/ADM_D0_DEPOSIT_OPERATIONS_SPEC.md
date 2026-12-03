@@ -120,7 +120,7 @@ two capabilities still say "No route uses this yet" — stale comments, deferred
 
 ### 5.2 Row (fields from the list projection)
 `bookingNumber` · `bookingStatus` · status pill (`status`) · target type label · opened by **side**
-(`openedSide`: Resident / Property / NestPG admin) · `createdAt` · outcome when RESOLVED (`finding` +
+(`openedSide`: Resident / Property / Zurapo admin) · `createdAt` · outcome when RESOLVED (`finding` +
 `effect` + **effect state**: "Applied" when `effectExecuted`, "Recorded — not applied" when false).
 A row opens the detail.
 
@@ -294,7 +294,7 @@ Retry = safe to resubmit the same request. Refresh = refetch detail/queue. Op = 
 | `DISPUTE_TARGET_INVALID:<detail>` | B1 | 400 | wrong id set for the type | "The selected item doesn't match the case type." | No | No | No |
 | `DISPUTE_TARGET_INELIGIBLE:<reason>` | B1 | 400 | `NOT_CONFIRMED`, `EVENT_TYPE`, `NO_SETTLEMENT`, `SETTLEMENT_REFUNDED`, `SETTLEMENT_SUPERSEDED`, `REFUND_IN_FLIGHT` | per reason, e.g. "Only confirmed records can be disputed." / "Already refunded — open a case on the refund instead." / "This settlement was revised; use the current one." / "The refund is still in progress." | No | History | Maybe |
 | `DISPUTE_ALREADY_OPEN` (`details.disputeId`) | B1 | 409 | a case is open on this item | "A case is already open on this item." + link | No | No | No |
-| `DISPUTE_LIFETIME_CAP_REACHED` (`details {cap, side}`) | B1 | 409 | admin side used its 2 cases on this item | "NestPG admins have already opened the maximum number of cases on this item." | No | No | Yes |
+| `DISPUTE_LIFETIME_CAP_REACHED` (`details {cap, side}`) | B1 | 409 | admin side used its 2 cases on this item | "Zurapo admins have already opened the maximum number of cases on this item." | No | No | Yes |
 | `DISPUTE_PARENT_NOT_RESOLVED` / `DISPUTE_CHAIN_LIMIT` / `DISPUTE_ALREADY_SUPERSEDED` / `DISPUTE_SUPERSEDE_TARGET_MISMATCH` | B1 (reconsideration) | 409/409/409/400 | reconsideration rules | "Only a resolved case can be reconsidered." / "This case is already a reconsideration." / "A reconsideration already exists." + link / "A reconsideration must be about the same item." | No | Yes | No |
 | `DISPUTE_NOT_OPEN` (`details.status` on resolve) | B2, B3, B5 | 400 / 409 | case no longer OPEN | "This case is no longer open (now {status})." | No | Yes | No |
 | `DISPUTE_RESOLUTION_INVALID:<tokens>` | B3 | 400 | `INVALID_FINDING`, `INVALID_EFFECT`, `INVALID_RESOLUTION_REASON`, `RESOLUTION_VERSION_REQUIRED`, `RESOLUTION_VERSION_MISMATCH`, `EFFECT_NOT_ALLOWED_FOR_TARGET`, `EFFECT_REQUIRES_UPHELD` | per token, e.g. "This outcome isn't allowed for this case type." / "Only an upheld finding can change the deposit." / "Please refresh — the approval text has changed." (version mismatch) | after fix | Mismatch: reload app | No |

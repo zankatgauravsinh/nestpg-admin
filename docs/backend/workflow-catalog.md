@@ -1,4 +1,4 @@
-# NestPG PMS — Workflow & State-Machine Catalog
+# Zurapo PMS — Workflow & State-Machine Catalog
 
 > Traced from services (`*.service.ts`), consumers, jobs, and `EVENTS` constants.
 > Documentation only.

@@ -8,7 +8,7 @@ export const OPS: Capability[] = ['OPERATIONAL_READ', 'DEPOSIT_DISPUTE_OPERATION
 export const READ_ONLY: Capability[] = ['OPERATIONAL_READ'];
 
 export const adminUser = (capabilities: Capability[], id = 'admin-me', backendRole = 'FINANCE_ADMIN'): CurrentUser => ({
-  id, name: 'Admin', email: 'a@nestpg.test', role: 'SUPER_ADMIN', backendRole, initials: 'A', organization: 'NestPG', capabilities,
+  id, name: 'Admin', email: 'a@zurapo.test', role: 'SUPER_ADMIN', backendRole, initials: 'A', organization: 'Zurapo', capabilities,
 });
 
 export function detail(over: Partial<AdminDisputeDetail> = {}): AdminDisputeDetail {

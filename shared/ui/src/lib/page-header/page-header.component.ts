@@ -5,7 +5,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { RouterModule } from '@angular/router';
 
 @Component({
-  selector: 'nestpg-page-header',
+  selector: 'zurapo-page-header',
   standalone: true,
   imports: [CommonModule, MatButtonModule, MatIconModule, RouterModule],
   template: `

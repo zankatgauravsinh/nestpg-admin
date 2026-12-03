@@ -15,8 +15,8 @@ const DECIDER: Capability[] = ['PROPERTY_REVIEW_VIEW', 'PROPERTY_REVIEW_DECISION
 const VIEWER: Capability[] = ['PROPERTY_REVIEW_VIEW'];   // FINANCE_ADMIN
 
 const user = (capabilities: Capability[], backendRole = 'OPS_ADMIN'): CurrentUser => ({
-  id: 'u-1', name: 'Ops', email: 'o@nestpg.test', role: 'SUPER_ADMIN',
-  backendRole, initials: 'O', organization: 'NestPG', capabilities,
+  id: 'u-1', name: 'Ops', email: 'o@zurapo.test', role: 'SUPER_ADMIN',
+  backendRole, initials: 'O', organization: 'Zurapo', capabilities,
 });
 
 const row = (over: Record<string, unknown> = {}) => ({

@@ -16,8 +16,8 @@ const FINANCE: Capability[] = ['PROPERTY_REVIEW_VIEW', 'PROPERTY_ADMINISTRATION_
   'FINANCIAL_OPERATIONS', 'OPERATIONAL_READ'];
 
 const user = (capabilities: Capability[], backendRole = 'SUPER_ADMIN'): CurrentUser => ({
-  id: 'u-1', name: 'A', email: 'a@nestpg.test', role: 'SUPER_ADMIN',
-  backendRole, initials: 'A', organization: 'NestPG', capabilities,
+  id: 'u-1', name: 'A', email: 'a@zurapo.test', role: 'SUPER_ADMIN',
+  backendRole, initials: 'A', organization: 'Zurapo', capabilities,
 });
 
 /** A3 — the frontend authorization model: capabilities, never personas. */

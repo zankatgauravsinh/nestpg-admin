@@ -1,4 +1,4 @@
-# NestPG PMS — Frontend Architecture
+# Zurapo PMS — Frontend Architecture
 
 > Architecture of record for `apps/web-admin`. Grounded in the existing code
 > (Angular 22, standalone, zoneless, signals, Tailwind v4, Material M3) and the

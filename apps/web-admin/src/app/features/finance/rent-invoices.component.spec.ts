@@ -11,8 +11,8 @@ import { environment } from '../../../environments/environment';
 const RUN = environment.apiBase + '/admin/rent-invoices/run';
 
 const user = (capabilities: Capability[]): CurrentUser => ({
-  id: 'u-1', name: 'Fin', email: 'f@nestpg.test', role: 'SUPER_ADMIN',
-  backendRole: 'FINANCE_ADMIN', initials: 'F', organization: 'NestPG', capabilities,
+  id: 'u-1', name: 'Fin', email: 'f@zurapo.test', role: 'SUPER_ADMIN',
+  backendRole: 'FINANCE_ADMIN', initials: 'F', organization: 'Zurapo', capabilities,
 });
 
 const period = (over: Record<string, unknown> = {}) => ({

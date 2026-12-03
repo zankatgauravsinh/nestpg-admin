@@ -10,8 +10,8 @@ import { environment } from '../../../environments/environment';
 const LIST = environment.apiBase + '/invoices';
 
 const user: CurrentUser = {
-  id: 'u-1', name: 'Fin', email: 'f@nestpg.test', role: 'SUPER_ADMIN',
-  backendRole: 'FINANCE_ADMIN', initials: 'F', organization: 'NestPG', capabilities: ['FINANCIAL_OPERATIONS'],
+  id: 'u-1', name: 'Fin', email: 'f@zurapo.test', role: 'SUPER_ADMIN',
+  backendRole: 'FINANCE_ADMIN', initials: 'F', organization: 'Zurapo', capabilities: ['FINANCIAL_OPERATIONS'],
 };
 
 /** Exactly what the API returns (`toInvoiceView`). */

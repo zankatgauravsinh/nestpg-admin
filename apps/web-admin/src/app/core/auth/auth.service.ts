@@ -35,7 +35,7 @@ interface RawUser {
  */
 const CREDENTIALED = { withCredentials: true } as const;
 
-/** Authentication + current-user bootstrap against the NestPG backend. */
+/** Authentication + current-user bootstrap against the Zurapo backend. */
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly api = inject(ApiService);
@@ -156,7 +156,7 @@ export class AuthService {
       // resolves — failing closed until the server has spoken.
       capabilities: (u.capabilities ?? []) as CurrentUser['capabilities'],
       initials: initials || 'U',
-      organization: u.organizationName || u.organization || 'NestPG',
+      organization: u.organizationName || u.organization || 'Zurapo',
     };
   }
 }

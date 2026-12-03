@@ -13,7 +13,7 @@ const PROPS = url('/admin/properties');
 const SUPER: Capability[] = ['OWNER_ADMINISTRATION', 'PROPERTY_ADMINISTRATION_VIEW', 'USER_OPERATIONS'];
 
 const owner = (over: Record<string, unknown> = {}) => ({
-  id: 'o-1', phone: '9811000001', email: 'owner@nestpg.test', status: 'ACTIVE',
+  id: 'o-1', phone: '9811000001', email: 'owner@zurapo.test', status: 'ACTIVE',
   phoneVerifiedAt: '2026-09-01T00:00:00.000Z', lastLoginAt: null, createdAt: '2026-09-01T00:00:00.000Z',
   onboarding: { phoneVerified: true, hasPassword: true, loginable: true },
   properties: { total: 2, draft: 1, pendingReview: 0, active: 1 },
@@ -43,8 +43,8 @@ describe('PropertyOwnersComponent', () => {
     });
     http = TestBed.inject(HttpTestingController);
     session = TestBed.inject(SessionStore);
-    session.setUser({ id: 'me-1', name: 'Super', email: 's@nestpg.test', role: 'SUPER_ADMIN',
-      backendRole: 'SUPER_ADMIN', initials: 'S', organization: 'NestPG', capabilities });
+    session.setUser({ id: 'me-1', name: 'Super', email: 's@zurapo.test', role: 'SUPER_ADMIN',
+      backendRole: 'SUPER_ADMIN', initials: 'S', organization: 'Zurapo', capabilities });
     const f = TestBed.createComponent(PropertyOwnersComponent);
     f.detectChanges();
     return f;
@@ -119,13 +119,13 @@ describe('PropertyOwnersComponent', () => {
     flushList(f, []);
     await openForm(f);
     type(f, 'owner-phone', '9812345678');
-    type(f, 'owner-email', 'new@nestpg.test');
+    type(f, 'owner-email', 'new@zurapo.test');
     await f.whenStable();
     (el(f, 'create-form') as HTMLFormElement).dispatchEvent(new Event('submit'));
     f.detectChanges();
 
     const req = http.expectOne((r) => r.url === OWNERS && r.method === 'POST');
-    expect(req.request.body).toEqual({ phone: '9812345678', email: 'new@nestpg.test' });
+    expect(req.request.body).toEqual({ phone: '9812345678', email: 'new@zurapo.test' });
     expect(JSON.stringify(req.request.body)).not.toMatch(/password|role/i);
     req.flush({ data: { message: 'OTP sent to 9812345678', owner: owner({ id: 'o-2', phone: '9812345678' }) } });
     f.detectChanges();

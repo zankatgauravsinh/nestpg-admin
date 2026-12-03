@@ -1,6 +1,6 @@
 import { computed, inject } from '@angular/core';
 import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
-import { UserRole, UserStatus } from '@nestpg/models';
+import { UserRole, UserStatus } from '@zurapo/models';
 import { TokenService } from './token.service';
 
 // ─── State shape ─────────────────────────────────────────────────────────────
@@ -68,8 +68,8 @@ export const AuthStore = signalStore(
         return;
       }
       // In real impl, decode JWT to get role/userId. For mock, read from localStorage.
-      const role = localStorage.getItem('nestpg_role') as UserRole | null;
-      const userId = localStorage.getItem('nestpg_user_id');
+      const role = localStorage.getItem('zurapo_role') as UserRole | null;
+      const userId = localStorage.getItem('zurapo_user_id');
       patchState(store, {
         accessToken:  tokens.getAccessToken(),
         refreshToken: tokens.getRefreshToken(),
@@ -93,8 +93,8 @@ export const AuthStore = signalStore(
           expiresAt,
         };
         tokens.save(mockTokens);
-        localStorage.setItem('nestpg_role', role);
-        localStorage.setItem('nestpg_user_id', userId);
+        localStorage.setItem('zurapo_role', role);
+        localStorage.setItem('zurapo_user_id', userId);
         patchState(store, { ...mockTokens, role, userId, isLoading: false });
       } catch {
         patchState(store, { isLoading: false, error: 'Login failed. Please try again.' });
@@ -103,8 +103,8 @@ export const AuthStore = signalStore(
 
     logout(): void {
       tokens.clear();
-      localStorage.removeItem('nestpg_role');
-      localStorage.removeItem('nestpg_user_id');
+      localStorage.removeItem('zurapo_role');
+      localStorage.removeItem('zurapo_user_id');
       patchState(store, { ...initialState });
     },
 

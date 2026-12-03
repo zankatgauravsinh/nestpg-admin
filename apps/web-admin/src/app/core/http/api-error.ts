@@ -1,4 +1,4 @@
-/** Extracts a human message from the NestPG error envelope `{ errors: [{code,message}] }`. */
+/** Extracts a human message from the Zurapo error envelope `{ errors: [{code,message}] }`. */
 export function apiErrorMessage(e: unknown, fallback = 'Something went wrong. Please try again.'): string {
   const body = (e as { error?: unknown })?.error as
     | { errors?: { message?: string }[]; message?: string | string[] }

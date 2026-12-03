@@ -1,6 +1,6 @@
 # Permissions Matrix
 
-**Platform:** NestPG  
+**Platform:** Zurapo  
 **Source of truth:** `docs/frontend/openapi.json` (69 endpoints)  
 **Last reviewed:** 2026-06-06
 

@@ -15,10 +15,10 @@ import { NavItem } from '../nav-item.model';
 import { NAV_ITEMS } from '../nav-items.token';
 import { SidebarComponent } from '../sidebar/sidebar.component';
 import { TopbarComponent } from '../topbar/topbar.component';
-import { UserStore } from '@nestpg/auth';
+import { UserStore } from '@zurapo/auth';
 
 @Component({
-  selector: 'nestpg-app-shell',
+  selector: 'zurapo-app-shell',
   standalone: true,
   imports: [
     CommonModule,
@@ -40,7 +40,7 @@ import { UserStore } from '@nestpg/auth';
         class="!overflow-visible !border-none"
         [style.width]="sidebarWidth"
       >
-        <nestpg-sidebar
+        <zurapo-sidebar
           [items]="navItems()"
           [(collapsed)]="sidebarCollapsed"
           class="h-full"
@@ -51,7 +51,7 @@ import { UserStore } from '@nestpg/auth';
       <mat-drawer-content class="flex flex-col !overflow-auto">
 
         <!-- Topbar -->
-        <nestpg-topbar
+        <zurapo-topbar
           [portalLabel]="portalLabel()"
           [loginRoute]="loginRoute()"
           [profileRoute]="profileRoute()"

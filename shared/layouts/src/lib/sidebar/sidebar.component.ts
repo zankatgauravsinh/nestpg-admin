@@ -14,10 +14,10 @@ import { MatButtonModule } from '@angular/material/button';
 import { filter } from 'rxjs/operators';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavItem } from '../nav-item.model';
-import { AuthStore } from '@nestpg/auth';
+import { AuthStore } from '@zurapo/auth';
 
 @Component({
-  selector: 'nestpg-sidebar',
+  selector: 'zurapo-sidebar',
   standalone: true,
   imports: [CommonModule, RouterModule, MatIconModule, MatTooltipModule, MatButtonModule],
   template: `
@@ -33,7 +33,7 @@ import { AuthStore } from '@nestpg/auth';
               <span class="text-white font-bold text-sm leading-none">N</span>
             </div>
             <span class="font-semibold text-[var(--color-text-primary)] text-sm tracking-tight truncate">
-              NestPG Admin
+              Zurapo Admin
             </span>
           </div>
         } @else {

@@ -1,6 +1,6 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router, ActivatedRouteSnapshot } from '@angular/router';
-import { UserRole } from '@nestpg/models';
+import { UserRole } from '@zurapo/models';
 import { AuthStore } from '../auth.store';
 
 /**

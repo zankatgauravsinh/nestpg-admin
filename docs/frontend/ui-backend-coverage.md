@@ -1,4 +1,4 @@
-# NestPG PMS — UI ↔ Backend Coverage Audit
+# Zurapo PMS — UI ↔ Backend Coverage Audit
 
 > Method: traced every `ApiService` call in `apps/web-admin` (typed **and**
 > untyped, incl. action subpaths and SDK helper paths) and matched it against the

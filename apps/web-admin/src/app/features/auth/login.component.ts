@@ -39,7 +39,7 @@ import { IconComponent } from '../../shared/components/icon.component';
       <div>
         <div class="flex justify-between items-center mb-1.5">
           <label class="text-[12px] font-medium text-muted" for="pwd">Password</label>
-          <span class="text-[12px] text-faint" data-testid="forgot-password-help">Forgot it? Ask your NestPG administrator.</span>
+          <span class="text-[12px] text-faint" data-testid="forgot-password-help">Forgot it? Ask your Zurapo administrator.</span>
         </div>
         <div class="relative">
           <input [type]="show() ? 'text' : 'password'" id="pwd" name="pwd" [(ngModel)]="password" placeholder="••••••••"
@@ -65,7 +65,7 @@ import { IconComponent } from '../../shared/components/icon.component';
 
     <div class="mt-10 pt-6 border-t border-border text-center">
       <p class="text-[13px] text-muted" data-testid="staff-accounts-help">
-        Staff accounts are created by a NestPG administrator.
+        Staff accounts are created by a Zurapo administrator.
       </p>
     </div>
   `,

@@ -1,4 +1,4 @@
-# NestPG PMS — Route Map & Role-Based Navigation
+# Zurapo PMS — Route Map & Role-Based Navigation
 
 > Canonical route tree, guards, lazy boundaries, and role gating. Grounded in
 > `app.routes.ts` + `nav.config.ts`. FE personas: `SUPER_ADMIN | OWNER | MANAGER`

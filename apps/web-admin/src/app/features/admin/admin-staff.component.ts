@@ -52,7 +52,7 @@ const ASSIGNABLE_ROLES = ['SUPER_ADMIN', 'OPS_ADMIN', 'FINANCE_ADMIN'] as const;
                    class="mt-1 w-full h-10 px-3 rounded-lg border border-border bg-panel text-sm text-content" />
           </label>
           <label class="text-[13px] text-muted">Email (optional)
-            <input [(ngModel)]="form.email" name="email" data-testid="staff-email" placeholder="ops@nestpg.in"
+            <input [(ngModel)]="form.email" name="email" data-testid="staff-email" placeholder="ops@zurapo.com"
                    class="mt-1 w-full h-10 px-3 rounded-lg border border-border bg-panel text-sm text-content" />
           </label>
           <label class="text-[13px] text-muted">Initial password

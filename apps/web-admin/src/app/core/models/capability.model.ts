@@ -1,7 +1,7 @@
 /**
  * A3 — the Admin capability vocabulary.
  *
- * These names are the backend's (`AdminCapability` in `@nestpg/users`), and the
+ * These names are the backend's (`AdminCapability` in `@zurapo/users`), and the
  * VALUES a session holds are served by `GET /users/me` — the client never
  * derives them from a role table of its own. That is the whole point of A3: one
  * matrix, in one place, consulted by both sides. If the server says a session

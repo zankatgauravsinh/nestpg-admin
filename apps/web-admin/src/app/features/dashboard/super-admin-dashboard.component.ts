@@ -25,7 +25,7 @@ interface OpsMetrics {
   imports: [PageHeaderComponent, MetricCardComponent, IconComponent, InsightChipComponent, InrPipe],
   template: `
     <os-page-header eyebrow="Platform" title="Command Center"
-      subtitle="Platform-wide inventory, revenue and operational health across NestPG.">
+      subtitle="Platform-wide inventory, revenue and operational health across Zurapo.">
       <div actions>
         @if (canReadOps) {
           <os-insight-chip icon="circle" [tone]="status().tone" data-testid="ops-status">{{ status().label }}</os-insight-chip>

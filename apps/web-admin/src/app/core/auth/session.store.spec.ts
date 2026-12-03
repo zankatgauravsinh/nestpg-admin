@@ -3,8 +3,8 @@ import { SessionStore } from './session.store';
 import { CurrentUser } from '../models/role.model';
 
 const ADMIN: CurrentUser = {
-  id: 'u-1', name: 'Ops Admin', email: 'ops@nestpg.test',
-  role: 'SUPER_ADMIN', backendRole: 'OPS_ADMIN', initials: 'OA', organization: 'NestPG',
+  id: 'u-1', name: 'Ops Admin', email: 'ops@zurapo.test',
+  role: 'SUPER_ADMIN', backendRole: 'OPS_ADMIN', initials: 'OA', organization: 'Zurapo',
   capabilities: ['PROPERTY_REVIEW_VIEW', 'PROPERTY_REVIEW_DECISION', 'OPERATIONAL_READ'],
 };
 

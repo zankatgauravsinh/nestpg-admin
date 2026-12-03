@@ -8,7 +8,7 @@ import { SessionStore } from '../../core/auth/session.store';
 import { CurrentUser, Role } from '../../core/models/role.model';
 
 const user = (role: Role, backendRole: string): CurrentUser => ({
-  id: 'u-1', name: 'Asha', email: 'a@nestpg.test', role, backendRole, initials: 'A', organization: 'NestPG', capabilities: [],
+  id: 'u-1', name: 'Asha', email: 'a@zurapo.test', role, backendRole, initials: 'A', organization: 'Zurapo', capabilities: [],
 });
 
 describe('TopbarComponent role label (D6)', () => {

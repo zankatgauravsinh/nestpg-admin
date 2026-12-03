@@ -26,7 +26,7 @@ import { IconComponent } from '../../shared/components/icon.component';
         </div>
         @if (!collapsed()) {
           <div class="min-w-0">
-            <p class="text-white font-semibold text-sm leading-tight truncate">NestPG</p>
+            <p class="text-white font-semibold text-sm leading-tight truncate">ZURAPO</p>
             <p class="text-[11px] text-[var(--sidebar-text)] leading-tight truncate">Operations OS</p>
           </div>
         }

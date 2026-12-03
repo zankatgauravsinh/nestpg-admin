@@ -1,8 +1,8 @@
-# NestPG Web Admin — Implementation Progress
+# Zurapo Web Admin — Implementation Progress
 
 **App:** `apps/web-admin` (Angular 22, standalone, signals/zoneless, Tailwind v4, Material M3)
 **Backend:** NestJS API at `http://localhost:3000` (proxied via `/api` → `/api/v1`)
-**Design source:** `docs/frontend/nestpg_system/<screen>/{screen.png, code.html}`
+**Design source:** `docs/frontend/zurapo_system/<screen>/{screen.png, code.html}`
 **Run:** Node 22.22.3 (`nvm use 22.22.3`), dev server on port 4200 (`web-admin` in `.claude/launch.json`)
 
 ## Legend

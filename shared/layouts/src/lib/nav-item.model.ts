@@ -1,4 +1,4 @@
-import { UserRole } from '@nestpg/models';
+import { UserRole } from '@zurapo/models';
 
 export interface NavItem {
   /** Unique identifier */

@@ -1,11 +1,11 @@
 import { Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { ThemeService } from '@nestpg/ui';
+import { ThemeService } from '@zurapo/ui';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 
 @Component({
-  selector: 'nestpg-auth-shell',
+  selector: 'zurapo-auth-shell',
   standalone: true,
   imports: [RouterOutlet, MatButtonModule, MatIconModule],
   template: `
@@ -18,7 +18,7 @@ import { MatIconModule } from '@angular/material/icon';
           <div class="w-7 h-7 rounded-lg bg-indigo-600 flex items-center justify-center">
             <span class="text-white font-bold text-sm leading-none">N</span>
           </div>
-          <span class="font-semibold text-[var(--color-text-primary)] text-sm tracking-tight">NestPG</span>
+          <span class="font-semibold text-[var(--color-text-primary)] text-sm tracking-tight">Zurapo</span>
         </div>
 
         <button
@@ -38,7 +38,7 @@ import { MatIconModule } from '@angular/material/icon';
 
       <!-- Footer -->
       <footer class="py-4 text-center text-xs text-[var(--color-text-disabled)]">
-        © {{ year }} NestPG. All rights reserved.
+        © {{ year }} Zurapo. All rights reserved.
       </footer>
     </div>
   `,
