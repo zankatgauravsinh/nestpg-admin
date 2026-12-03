@@ -9,9 +9,11 @@ import { NAV_CONFIG } from '../navigation/nav.config';
 const SUPER: Capability[] = ['PROPERTY_OPERATIONS', 'PROPERTY_REVIEW_VIEW', 'PROPERTY_REVIEW_DECISION',
   'PROPERTY_ADMINISTRATION_VIEW', 'OWNER_ADMINISTRATION',
   'USER_OPERATIONS', 'KYC_OPERATIONS', 'BOOKING_OPERATIONS', 'FINANCIAL_OPERATIONS',
-  'ROLE_ADMINISTRATION', 'SYSTEM_ADMINISTRATION', 'OPERATIONAL_READ', 'COMMUNITY_OPERATIONS'];
-// A4: OPS keeps everything except role administration AND owner administration.
-const OPS: Capability[] = SUPER.filter((c) => c !== 'ROLE_ADMINISTRATION' && c !== 'OWNER_ADMINISTRATION');
+  'ROLE_ADMINISTRATION', 'SYSTEM_ADMINISTRATION', 'OPERATIONAL_READ', 'COMMUNITY_OPERATIONS',
+  'LAUNCH_SUBSCRIBERS'];
+// A4: OPS keeps everything except role administration AND owner administration
+// (and the launch sign-up list, which is SUPER_ADMIN's alone).
+const OPS: Capability[] = SUPER.filter((c) => c !== 'ROLE_ADMINISTRATION' && c !== 'OWNER_ADMINISTRATION' && c !== 'LAUNCH_SUBSCRIBERS');
 const FINANCE: Capability[] = ['PROPERTY_REVIEW_VIEW', 'PROPERTY_ADMINISTRATION_VIEW',
   'FINANCIAL_OPERATIONS', 'OPERATIONAL_READ'];
 
@@ -154,6 +156,11 @@ describe('capability authorization', () => {
       for (const gated of ['staff', 'owners', 'property-review', 'kyc', 'users', 'roles']) {
         expect(nav).not.toContain(gated);
       }
+    });
+
+    it('only SUPER_ADMIN sees Launch subscribers', () => {
+      expect(visibleFor(SUPER)).toContain('launch-subscribers');
+      for (const caps of [OPS, FINANCE]) expect(visibleFor(caps)).not.toContain('launch-subscribers');
     });
 
     it('every capability a nav item requires is a real capability name', () => {

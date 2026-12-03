@@ -85,6 +85,7 @@ export const routes: Routes = [
       // Administration
       { path: 'admin/users', loadComponent: () => import('./features/admin/users-admin.component').then((m) => m.UsersAdminComponent), canActivate: [capabilityGuard], data: { capabilities: ['USER_OPERATIONS'] } },
       { path: 'admin/owners', loadComponent: () => import('./features/admin/property-owners.component').then((m) => m.PropertyOwnersComponent), canActivate: [capabilityGuard], data: { capabilities: ['OWNER_ADMINISTRATION'] } },
+      { path: 'admin/launch-subscribers', loadComponent: () => import('./features/admin/launch-subscribers.component').then((m) => m.LaunchSubscribersComponent), canActivate: [capabilityGuard], data: { capabilities: ['LAUNCH_SUBSCRIBERS'] } },
       { path: 'admin/staff', loadComponent: () => import('./features/admin/admin-staff.component').then((m) => m.AdminStaffComponent), canActivate: [capabilityGuard], data: { capabilities: ['ROLE_ADMINISTRATION'] } },
       { path: 'admin/roles', loadComponent: () => import('./features/admin/roles-admin.component').then((m) => m.RolesAdminComponent), canActivate: [capabilityGuard], data: { capabilities: ['ROLE_ADMINISTRATION'] } },
       { path: 'admin/system', loadComponent: () => import('./features/admin/system-dashboard.component').then((m) => m.SystemDashboardComponent), canActivate: [capabilityGuard], data: { capabilities: ['SYSTEM_ADMINISTRATION'] } },

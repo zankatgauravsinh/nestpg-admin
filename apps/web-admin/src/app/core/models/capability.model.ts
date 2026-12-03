@@ -26,7 +26,9 @@ export type Capability =
   // (M-C.4.0): OPERATIONS = open / note / withdraw an admin case; RESOLUTION =
   // record a finding + effect and execute it. Reading needs only OPERATIONAL_READ.
   | 'DEPOSIT_DISPUTE_OPERATIONS'
-  | 'DEPOSIT_DISPUTE_RESOLUTION';
+  | 'DEPOSIT_DISPUTE_RESOLUTION'
+  // zurapo.com launch page "Notify me" sign-ups (V3_049) — SUPER_ADMIN only.
+  | 'LAUNCH_SUBSCRIBERS';
 
 /** The three Admin console roles, for display and for the staff role picker. */
 export const ADMIN_ROLE_LABELS: Record<string, string> = {
