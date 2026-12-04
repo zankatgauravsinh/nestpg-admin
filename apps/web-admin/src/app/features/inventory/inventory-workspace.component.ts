@@ -8,7 +8,7 @@ import { PropertiesService } from '../../core/data/properties.service';
 import { InventoryService, Board, BoardRoom, BoardFloor, BoardBuilding, ApiBed } from '../../core/data/inventory.service';
 import { BookingsService, ApiBooking, ApiReservation, paymentFromBooking } from '../../core/data/bookings.service';
 import { clock, holdExpiryLabel, holdState, holdStatus } from '../../core/data/reservation-display';
-import { UsersService, ApiUser, KycDocument, KycRecord, userDisplayName } from '../../core/data/users.service';
+import { UsersService, ApiUser, KycReviewDocument, KycRecord, userDisplayName } from '../../core/data/users.service';
 import { CollectionsApiService } from '../../core/data/collections.service';
 import { InvoicesService, ApiInvoice } from '../../core/data/invoices.service';
 import { PaymentsService, ApiPayment, paise } from '../../core/data/payments.service';
@@ -715,7 +715,7 @@ const ROOM_TYPE_LABEL: Record<string, string> = {
             @case ('Documents') {
               @if (residentDocs().length) {
                 <div class="grid grid-cols-2 gap-3">
-                  @for (d of residentDocs(); track d.id) { <os-private-doc [docKey]="d.s3Key" [label]="d.docType" /> }
+                  @for (d of residentDocs(); track d.id) { <os-private-doc [kycUserId]="residentDocsUser()" [kycDocumentId]="d.id" [mediaType]="d.mediaType" [label]="d.docType" /> }
                 </div>
               } @else { <p class="text-sm text-muted py-4 text-center">No KYC documents on file.</p> }
               <!-- Maintenance (Module 7) — no backend endpoint exists -->
@@ -982,7 +982,9 @@ export class InventoryWorkspaceComponent {
   readonly resident = signal<ApiUser | null>(null);
   readonly residentOpen = signal(false);
   readonly loadingResident = signal(false);
-  readonly residentDocs = signal<KycDocument[]>([]);
+  readonly residentDocs = signal<KycReviewDocument[]>([]);
+  /** Whose documents `residentDocs` are (KYC tiles open them by user + document id). */
+  readonly residentDocsUser = signal<string | null>(null);
   readonly residentTimeline = signal<TimelineEntry[]>([]);
   /** Phase 3 resident-scoped data (all from existing per-user endpoints). */
   readonly residentFinance = signal<FinanceSnapshot | null>(null);
@@ -1346,6 +1348,7 @@ export class InventoryWorkspaceComponent {
     this.usersSvc.get(tenantId).subscribe((u) => { if (fresh()) { this.resident.set(u); this.loadingResident.set(false); } });
     this.usersSvc.kycDocuments(tenantId).subscribe((d) => {
       if (!fresh()) return;
+      this.residentDocsUser.set(tenantId);
       this.residentDocs.set(d);
       this.residentKyc.update((k) => k ? { ...k, docCount: d.length } : k);
     });

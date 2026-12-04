@@ -3,7 +3,7 @@ import { toSignal, toObservable } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { SlicePipe } from '@angular/common';
 import { combineLatest, map, of, switchMap } from 'rxjs';
-import { UsersService, KycRecord, KycDocument, userDisplayName } from '../../core/data/users.service';
+import { UsersService, KycRecord, KycReviewDocument, userDisplayName } from '../../core/data/users.service';
 import { BookingsService, ApiBooking, paymentFromBooking } from '../../core/data/bookings.service';
 import { apiErrorMessage } from '../../core/http/api-error';
 import { IconComponent } from '../../shared/components/icon.component';
@@ -171,7 +171,7 @@ type Tab = 'kyc' | 'payments' | 'documents' | 'stay' | 'activity' | 'tickets' | 
             <p class="text-[12px] font-semibold uppercase tracking-wider text-muted mb-3 flex items-center gap-1.5"><os-icon name="lock" [size]="14" /> Verified KYC documents (private)</p>
             <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
               @for (doc of kycDocs(); track doc.id) {
-                <os-private-doc [docKey]="doc.s3Key" [label]="docLabel(doc.docType)" />
+                <os-private-doc [kycUserId]="currentId()" [kycDocumentId]="doc.id" [mediaType]="doc.mediaType" [label]="docLabel(doc.docType)" />
               }
             </div>
           </div>
@@ -259,7 +259,7 @@ export class ResidentCrmComponent {
 
   readonly user = toSignal(this.key$.pipe(switchMap((id) => (id ? this.svc.get(id) : of(null)))), { initialValue: null });
   readonly kyc = toSignal(this.key$.pipe(switchMap((id) => (id ? this.svc.kyc(id) : of(null)))), { initialValue: null as KycRecord | null });
-  readonly kycDocs = toSignal(this.key$.pipe(switchMap((id) => (id ? this.svc.kycDocuments(id) : of([] as KycDocument[])))), { initialValue: [] as KycDocument[] });
+  readonly kycDocs = toSignal(this.key$.pipe(switchMap((id) => (id ? this.svc.kycDocuments(id) : of([] as KycReviewDocument[])))), { initialValue: [] as KycReviewDocument[] });
   readonly bookings = toSignal(this.id$.pipe(switchMap((id) => (id ? this.bookingsSvc.bookings({ tenantId: id }) : of([] as ApiBooking[])))), { initialValue: [] as ApiBooking[] });
   readonly msg = signal<string | null>(null);
   readonly preview = signal<{ label: string; url: string | null } | null>(null);

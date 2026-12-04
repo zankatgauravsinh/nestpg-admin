@@ -47,16 +47,6 @@ export interface KycRecord {
   [k: string]: unknown;
 }
 
-/** A KYC document row (private storage — `s3Key`, never a URL). */
-export interface KycDocument {
-  id: string;
-  docType: string;
-  s3Key: string;
-  status: string;
-  submissionNo: number;
-  createdAt: string;
-}
-
 /** Reviewer document metadata (`GET /kyc/:userId/documents`) — never a storage key. */
 export interface KycReviewDocument {
   id: string;
@@ -88,9 +78,12 @@ export class UsersService {
   kyc(userId: string): Observable<KycRecord | null> {
     return this.api.get<KycRecord>(`/kyc/${userId}`).pipe(catchError(() => of(null)));
   }
-  /** Private KYC document metadata (keys only) — view via presign-get. */
-  kycDocuments(userId: string): Observable<KycDocument[]> {
-    return this.api.get<KycDocument[]>(`/kyc/${userId}/documents`).pipe(catchError(() => of([])));
+  /**
+   * Reviewer document metadata, or [] if it can't be read. No storage keys —
+   * open one with `kycDocumentUrl` (`<os-private-doc [kycUserId] [kycDocumentId]>`).
+   */
+  kycDocuments(userId: string): Observable<KycReviewDocument[]> {
+    return this.kycReviewDocuments(userId).pipe(catchError(() => of([])));
   }
   /**
    * The KYC queue: users (residents AND owners — an owner's APPROVED KYC is what
