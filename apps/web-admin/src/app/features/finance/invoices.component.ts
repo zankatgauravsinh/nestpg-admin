@@ -111,7 +111,7 @@ type Tab = { id: string; label: string; status?: string };
           @if (d.payments?.length) {
             <div><p class="text-[12px] uppercase tracking-wider text-faint mb-2">Payments applied</p>
               <div class="rounded-xl border border-border divide-y divide-border-subtle">
-                @for (p of d.payments; track p.id) { <div class="flex justify-between px-4 py-2"><span class="text-sm text-muted">{{ p.createdAt | date:'dd MMM yyyy' }}</span><span class="text-sm text-content">{{ paisa(p.amountPaisa) | inr }}</span></div> }
+                @for (p of d.payments; track p.id) { <div class="flex justify-between px-4 py-2"><span class="text-sm text-muted">@if (paisa(p.amountPaisa) < 0) {Refunded · }{{ p.createdAt | date:'dd MMM yyyy' }}</span><span class="text-sm text-content">{{ paisa(p.amountPaisa) | inr }}</span></div> }
               </div>
             </div>
           }

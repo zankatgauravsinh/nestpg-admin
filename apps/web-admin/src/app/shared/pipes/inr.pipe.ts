@@ -8,6 +8,8 @@ import { Pipe, PipeTransform } from '@angular/core';
 export class InrPipe implements PipeTransform {
   transform(paise: number | null | undefined, mode: 'compact' | 'full' = 'compact'): string {
     if (paise == null) return '—';
+    // A negative amount (e.g. a refund line on an invoice) reads "−₹1,000", not "₹-1,000".
+    if (paise < 0) return '−' + this.transform(-paise, mode);
     const rupees = paise / 100;
     if (mode === 'full') {
       return '₹' + rupees.toLocaleString('en-IN', { maximumFractionDigits: 0 });

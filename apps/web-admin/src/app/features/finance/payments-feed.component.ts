@@ -100,7 +100,7 @@ type Tab = { id: string; label: string; status?: string };
             <div><p class="text-[12px] uppercase tracking-wider text-faint mb-2">Allocation</p>
               <div class="rounded-xl border border-border divide-y divide-border-subtle">
                 @for (a of d.allocations; track a.id) {
-                  <div class="flex justify-between px-4 py-2"><span class="text-sm text-muted">{{ label(a.component) }}</span><span class="text-sm text-content">{{ paisa(a.amount_paisa) | inr }}</span></div>
+                  <div class="flex justify-between px-4 py-2"><span class="text-sm text-muted">{{ label(a.component) }}@if (paisa(a.amount_paisa) < 0) { · refunded}</span><span class="text-sm text-content">{{ paisa(a.amount_paisa) | inr }}</span></div>
                 }
               </div>
             </div>
