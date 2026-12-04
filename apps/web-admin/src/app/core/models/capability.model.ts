@@ -14,6 +14,9 @@ export type Capability =
   | 'PROPERTY_REVIEW_DECISION'
   | 'USER_OPERATIONS'
   | 'OWNER_ADMINISTRATION'
+  // 2026-12-04 — run an owner's account FOR them (Super + Ops): read the full
+  // owner record, edit profile/email, upload KYC, create + submit listings.
+  | 'OWNER_MANAGEMENT'
   | 'PROPERTY_ADMINISTRATION_VIEW'
   | 'KYC_OPERATIONS'
   | 'BOOKING_OPERATIONS'

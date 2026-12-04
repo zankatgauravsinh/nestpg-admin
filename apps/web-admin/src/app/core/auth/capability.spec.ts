@@ -7,7 +7,7 @@ import { CurrentUser } from '../models/role.model';
 import { NAV_CONFIG } from '../navigation/nav.config';
 
 const SUPER: Capability[] = ['PROPERTY_OPERATIONS', 'PROPERTY_REVIEW_VIEW', 'PROPERTY_REVIEW_DECISION',
-  'PROPERTY_ADMINISTRATION_VIEW', 'OWNER_ADMINISTRATION',
+  'PROPERTY_ADMINISTRATION_VIEW', 'OWNER_ADMINISTRATION', 'OWNER_MANAGEMENT',
   'USER_OPERATIONS', 'KYC_OPERATIONS', 'BOOKING_OPERATIONS', 'FINANCIAL_OPERATIONS',
   'ROLE_ADMINISTRATION', 'SYSTEM_ADMINISTRATION', 'OPERATIONAL_READ', 'COMMUNITY_OPERATIONS',
   'LAUNCH_SUBSCRIBERS'];
@@ -104,9 +104,10 @@ describe('capability authorization', () => {
       return NAV_CONFIG.filter((i) => session.hasAll(i.capabilities ?? [])).map((i) => i.id);
     };
 
-    it('Property Owners is visible to SUPER_ADMIN only (A4)', () => {
+    // 2026-12-04: Super + Ops manage owners for them (OWNER_MANAGEMENT); Finance does not.
+    it('Property Owners is visible to SUPER_ADMIN and OPS_ADMIN, not FINANCE_ADMIN', () => {
       expect(visibleFor(SUPER)).toContain('owners');
-      expect(visibleFor(OPS)).not.toContain('owners');
+      expect(visibleFor(OPS)).toContain('owners');
       expect(visibleFor(FINANCE)).not.toContain('owners');
     });
 

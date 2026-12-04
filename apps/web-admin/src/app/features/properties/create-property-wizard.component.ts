@@ -295,6 +295,9 @@ export class CreatePropertyWizardComponent {
   readonly owners = computed(() => this.users().filter((u) => u.role === 'PG_OWNER'));
 
   /** Phone/name of the owner a property was attributed to, for the confirmation. */
+  /** Set when opened from an owner's page: creating for that owner returns there. */
+  private returnToOwner: string | null = null;
+
   ownerLabel(id: string): string {
     const u = this.users().find((x) => x.id === id);
     return u ? this.name(u) : 'the selected owner';
@@ -314,7 +317,7 @@ export class CreatePropertyWizardComponent {
     // Arriving from an owner's portfolio ("create property for this owner")
     // preselects that owner, so the attribution is visible before submission.
     const preset = inject(ActivatedRoute).snapshot.queryParamMap.get('ownerId');
-    if (preset) this.d.ownerId = preset;
+    if (preset) { this.d.ownerId = preset; this.returnToOwner = preset; }
     // Auto-save (debounced via effect on a tick + step).
     effect(() => { this.tick(); this.step(); this.persist(); });
   }
@@ -438,7 +441,11 @@ export class CreatePropertyWizardComponent {
         this.flashToast(created.ownerId && created.ownerId !== this.session.user()?.id
           ? `Property created for ${this.ownerLabel(created.ownerId)}.`
           : 'Property created.');
-        this.router.navigate(['/properties']);
+        if (this.returnToOwner && created.ownerId === this.returnToOwner) {
+          this.router.navigate(['/admin/owners', this.returnToOwner], { queryParams: { tab: 'properties' } });
+        } else {
+          this.router.navigate(['/properties']);
+        }
       },
       error: (e) => { this.saving.set(false); this.error.set(apiErrorMessage(e, 'Could not create property.')); },
     });

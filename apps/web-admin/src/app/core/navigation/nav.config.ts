@@ -60,7 +60,7 @@ export const NAV_CONFIG: NavItem[] = [
   { id: 'sec-admin', label: 'Administration', isSection: true, capabilities: ['USER_OPERATIONS'] },
   { id: 'users', label: 'Users', icon: 'manage_accounts', route: '/admin/users', capabilities: ['USER_OPERATIONS'] },
   { id: 'launch-subscribers', label: 'Launch subscribers', icon: 'campaign', route: '/admin/launch-subscribers', capabilities: ['LAUNCH_SUBSCRIBERS'] },
-  { id: 'owners', label: 'Property Owners', icon: 'real_estate_agent', route: '/admin/owners', capabilities: ['OWNER_ADMINISTRATION'] },
+  { id: 'owners', label: 'Property Owners', icon: 'real_estate_agent', route: '/admin/owners', capabilities: ['OWNER_MANAGEMENT'] },
   { id: 'staff', label: 'Staff / Administrators', icon: 'admin_panel_settings', route: '/admin/staff', capabilities: ['ROLE_ADMINISTRATION'] },
   { id: 'roles', label: 'Roles', icon: 'shield_person', route: '/admin/roles', capabilities: ['ROLE_ADMINISTRATION'] },
   { id: 'settings', label: 'Settings', icon: 'settings', route: '/admin/settings', capabilities: ['SYSTEM_ADMINISTRATION'] },
