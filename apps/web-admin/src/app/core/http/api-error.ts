@@ -36,6 +36,14 @@ function humanize(code: string): string {
     PROPERTY_HAS_NO_LOCATION: 'This property isn’t pinned on the map yet. The owner pins it in the Owner app: Edit property, then Address.',
     BED_DAILY_RATE_NOT_SET: 'This bed has no daily rate yet, so it can’t take a new booking. Ask the owner to set it.',
     BED_WITHOUT_DAILY_PRICE: 'Every bed needs a daily rate before this listing can be approved. Ask the owner to set the missing daily rates.',
+    OWNER_NOT_VERIFIED: 'The owner’s KYC must be approved before their listings can go for review.',
+    PROPERTY_HAS_NO_BEDS: 'Add at least one bed before submitting this listing.',
+    PROPERTY_HAS_NO_PHOTOS: 'Add at least one property photo before submitting this listing.',
+    ROOM_WITHOUT_PHOTOS: 'Every listed room needs a photo before this listing can be submitted.',
+    ALREADY_SUBMITTED: 'This listing is already in review or live.',
+    EMAIL_ALREADY_REGISTERED: 'Another account already uses this email.',
+    KYC_ALREADY_APPROVED: 'This KYC is already approved, so no new documents can be added.',
+    INSUFFICIENT_ROLE: 'Your role can’t do this.',
   };
   return map[code] ?? code.replace(/_/g, ' ').toLowerCase().replace(/^\w/, (c) => c.toUpperCase());
 }

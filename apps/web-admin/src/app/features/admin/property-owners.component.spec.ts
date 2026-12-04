@@ -205,4 +205,41 @@ describe('PropertyOwnersComponent', () => {
     expect(text(f)).not.toContain('SUPER_ADMIN');
     expect(text(f)).not.toContain('OPS_ADMIN');
   });
+
+  // ── 2026-12-04 owner management: Super + Ops open owners; account admin stays Super ──
+  const OPS: Capability[] = ['OWNER_MANAGEMENT', 'PROPERTY_ADMINISTRATION_VIEW', 'USER_OPERATIONS'];
+
+  it('shows each owner’s name and KYC state and links to their page', () => {
+    const f = setup(OPS);
+    flushList(f, [owner({ name: 'Asha Patel', kycStatus: 'SUBMITTED' })]);
+    expect(el(f, 'open-o-1')?.textContent).toContain('Asha Patel');
+    expect(el(f, 'open-o-1')?.getAttribute('href')).toBe('/admin/owners/o-1');
+    expect(el(f, 'kyc-o-1')?.textContent).toContain('KYC to review');
+    expect(el(f, 'manage-o-1')?.getAttribute('href')).toBe('/admin/owners/o-1');
+  });
+
+  it('OPS gets no create or suspend controls (OWNER_ADMINISTRATION is Super’s)', () => {
+    const f = setup(OPS);
+    flushList(f);
+    expect(el(f, 'new-owner')).toBeNull();
+    expect(el(f, 'suspend-o-1')).toBeNull();
+    expect(el(f, 'manage-o-1')).toBeTruthy();
+  });
+
+  it('searches on the server, back on page 1', async () => {
+    vi.useFakeTimers();
+    try {
+      const f = setup(OPS);
+      flushList(f);
+      const input = el(f, 'owner-search') as HTMLInputElement;
+      input.value = 'asha'; input.dispatchEvent(new Event('input'));
+      vi.advanceTimersByTime(350);
+      const req = http.expectOne((r) => r.url === OWNERS);
+      expect(req.request.params.get('q')).toBe('asha');
+      expect(req.request.params.get('page')).toBe('1');
+      req.flush({ data: [], meta: { page: 1, limit: 20, total: 0 } });
+      f.detectChanges();
+      expect(el(f, 'owners-empty')?.textContent).toContain('No owner matches');
+    } finally { vi.useRealTimers(); }
+  });
 });

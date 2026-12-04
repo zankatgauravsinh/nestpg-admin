@@ -14,6 +14,9 @@ export type Capability =
   | 'PROPERTY_REVIEW_DECISION'
   | 'USER_OPERATIONS'
   | 'OWNER_ADMINISTRATION'
+  // 2026-12-04 — run an owner's account FOR them (Super + Ops): read the full
+  // owner record, edit profile/email, upload KYC, create + submit listings.
+  | 'OWNER_MANAGEMENT'
   | 'PROPERTY_ADMINISTRATION_VIEW'
   | 'KYC_OPERATIONS'
   | 'BOOKING_OPERATIONS'
@@ -26,7 +29,9 @@ export type Capability =
   // (M-C.4.0): OPERATIONS = open / note / withdraw an admin case; RESOLUTION =
   // record a finding + effect and execute it. Reading needs only OPERATIONAL_READ.
   | 'DEPOSIT_DISPUTE_OPERATIONS'
-  | 'DEPOSIT_DISPUTE_RESOLUTION';
+  | 'DEPOSIT_DISPUTE_RESOLUTION'
+  // zurapo.com launch page "Notify me" sign-ups (V3_049) — SUPER_ADMIN only.
+  | 'LAUNCH_SUBSCRIBERS';
 
 /** The three Admin console roles, for display and for the staff role picker. */
 export const ADMIN_ROLE_LABELS: Record<string, string> = {

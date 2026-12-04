@@ -200,7 +200,7 @@ describe('PropertyReviewComponent', () => {
       .flush({ errors: [{ code: 'BAD_REQUEST', message: 'PROPERTY_HAS_NO_PHOTOS' }] },
              { status: 400, statusText: 'Bad Request' });
     f.detectChanges();
-    expect(el(f, 'action-error')?.textContent).toContain('Property has no photos');
+    expect(el(f, 'action-error')?.textContent).toContain('Add at least one property photo');
     expect(el(f, 'detail-p-1')).toBeTruthy();   // still open, nothing pretended to happen
   });
 

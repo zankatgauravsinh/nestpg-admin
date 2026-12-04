@@ -4,12 +4,15 @@ import {
 import { firstValueFrom } from 'rxjs';
 import { IconComponent } from './icon.component';
 import { UploadService } from '../../core/data/upload.service';
+import { UsersService } from '../../core/data/users.service';
 import { apiErrorMessage } from '../../core/http/api-error';
 
 /**
- * Private document tile (e.g. KYC). Stores only a storage KEY; the viewable URL
- * is fetched on demand via a 60s presigned GET (`POST /uploads/presign-get`) so
- * the object is never publicly addressable. View opens an in-tile lightbox (for
+ * Private document tile. The viewable URL is fetched on demand as a 60s signed
+ * link, so the object is never publicly addressable. Two modes:
+ *  • KYC (`kycUserId` + `kycDocumentId`): `GET /kyc/:userId/documents/:id/url` —
+ *    the reviewer API never exposes storage keys, so KYC tiles MUST use this;
+ *  • generic (`docKey`): `POST /uploads/presign-get` with a storage key. View opens an in-tile lightbox (for
  * images) or a new tab (PDF / non-image).
  */
 @Component({
@@ -38,7 +41,7 @@ import { apiErrorMessage } from '../../core/http/api-error';
         <p class="text-[13px] font-medium text-content truncate">{{ label() }}</p>
         <span class="text-[11px] text-faint shrink-0 flex items-center gap-1"><os-icon name="lock" [size]="12" /> Private</span>
       </div>
-      @if (error()) { <p class="px-3 pb-2 text-[11px] text-danger">{{ error() }}</p> }
+      @if (error()) { <p class="px-3 pb-2 text-[11px] text-danger" data-testid="private-doc-error">{{ error() }}</p> }
     </div>
 
     @if (lightbox(); as url) {
@@ -57,10 +60,16 @@ import { apiErrorMessage } from '../../core/http/api-error';
 })
 export class PrivateDocComponent {
   private readonly uploads = inject(UploadService);
+  private readonly users = inject(UsersService);
 
-  readonly docKey = input.required<string>();
+  /** Generic mode: a storage key resolved by `POST /uploads/presign-get`. */
+  readonly docKey = input<string | null>(null);
+  /** KYC mode: whose document, and which one (resolved server-side, scoped). */
+  readonly kycUserId = input<string | null>(null);
+  readonly kycDocumentId = input<string | null>(null);
   readonly label = input<string>('Document');
-  /** Hint for rendering; defaults to image. */
+  /** Rendering hints: the API's `mediaType`, else a MIME type, else the key's extension. */
+  readonly mediaType = input<'pdf' | 'image' | 'other' | null>(null);
   readonly mimeType = input<string | null>(null);
 
   readonly loading = signal(false);
@@ -69,16 +78,26 @@ export class PrivateDocComponent {
   readonly lightbox = signal<string | null>(null);
 
   isImage(): boolean {
+    const t = this.mediaType();
+    if (t) return t === 'image';
     const m = this.mimeType();
     if (m) return m.startsWith('image/');
-    return !/\.pdf$/i.test(this.docKey());
+    return !/\.pdf$/i.test(this.docKey() ?? '');
+  }
+
+  private signedLink() {
+    const user = this.kycUserId(), doc = this.kycDocumentId();
+    if (user && doc) return this.users.kycDocumentUrl(user, doc);
+    const key = this.docKey();
+    if (!key) throw new Error('No document to open.');
+    return this.uploads.presignGet(key);
   }
 
   async open(): Promise<void> {
     this.error.set(null);
     this.loading.set(true);
     try {
-      const { url } = await firstValueFrom(this.uploads.presignGet(this.docKey()));
+      const { url } = await firstValueFrom(this.signedLink());
       this.signedUrl.set(url);
       if (this.isImage()) this.lightbox.set(url);
       else window.open(url, '_blank', 'noopener');

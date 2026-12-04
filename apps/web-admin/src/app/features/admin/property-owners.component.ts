@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { AdminOwner, AdminOwnersService, CreateOwnerPayload } from '../../core/data/admin-owners.service';
 import { PropertiesService, ReviewQueueRow } from '../../core/data/properties.service';
 import { SessionStore } from '../../core/auth/session.store';
@@ -12,8 +12,10 @@ import { InrPipe } from '../../shared/pipes/inr.pipe';
 const PAGE_SIZE = 20;
 
 /**
- * Property Owners (A4) — SUPER_ADMIN's view of the owner accounts and their
- * portfolios.
+ * Property Owners — the owner directory. Super + Ops (OWNER_MANAGEMENT) search
+ * it and open an owner to run their account for them (`/admin/owners/:id`).
+ * Creating and suspending owner ACCOUNTS stays Super (OWNER_ADMINISTRATION),
+ * so those controls only render for that capability.
  *
  * Two things this screen deliberately does not do. It never collects a
  * password: an owner created here is onboarded by OTP on their own phone, so
@@ -36,19 +38,30 @@ const PAGE_SIZE = 20;
         <div>
           <p class="text-[11px] font-semibold tracking-wider text-accent uppercase">Administration</p>
           <h1 class="text-2xl font-bold text-content">Property Owners</h1>
-          <p class="text-sm text-muted mt-1">Owner accounts and their portfolios. Owners complete their own onboarding.</p>
+          <p class="text-sm text-muted mt-1">Open an owner to see everything about them and do their work for them.</p>
         </div>
-        <button (click)="showCreate.set(!showCreate())" data-testid="new-owner"
-                class="h-10 px-4 rounded-lg bg-accent text-white text-sm font-semibold shrink-0">
-          {{ showCreate() ? 'Cancel' : '+ New owner' }}
-        </button>
+        @if (canAdminister()) {
+          <button (click)="showCreate.set(!showCreate())" data-testid="new-owner"
+                  class="h-10 px-4 rounded-lg bg-accent text-white text-sm font-semibold shrink-0">
+            {{ showCreate() ? 'Cancel' : '+ New owner' }}
+          </button>
+        }
       </header>
+
+      <div class="mb-4 flex items-center gap-2">
+        <div class="relative flex-1 max-w-md">
+          <span class="absolute left-3 top-1/2 -translate-y-1/2 text-faint"><os-icon name="search" [size]="18" /></span>
+          <input [ngModel]="query()" (ngModelChange)="onSearch($event)" name="q" data-testid="owner-search"
+                 placeholder="Search by name, phone or email" aria-label="Search owners"
+                 class="w-full h-10 pl-9 pr-3 rounded-lg border border-border bg-panel text-sm text-content" />
+        </div>
+      </div>
 
       @if (toast(); as t) {
         <div class="mb-4 rounded-lg border border-border bg-panel px-4 py-3 text-sm text-content" data-testid="toast">{{ t }}</div>
       }
 
-      @if (showCreate()) {
+      @if (showCreate() && canAdminister()) {
         <form (ngSubmit)="create()" data-testid="create-form" class="mb-5 rounded-xl border border-border bg-panel p-4 space-y-3">
           <div class="grid sm:grid-cols-2 gap-3">
             <label class="text-[13px] text-muted">Owner phone
@@ -88,7 +101,7 @@ const PAGE_SIZE = 20;
         </div>
       } @else if (rows().length === 0) {
         <div class="rounded-xl border border-border bg-panel p-10 text-center" data-testid="owners-empty">
-          <p class="text-sm font-semibold text-content">No property owners yet.</p>
+          <p class="text-sm font-semibold text-content">{{ query().trim() ? 'No owner matches “' + query().trim() + '”.' : 'No property owners yet.' }}</p>
         </div>
       } @else {
         <div class="rounded-xl border border-border bg-panel overflow-hidden" data-testid="owners-list">
@@ -96,6 +109,7 @@ const PAGE_SIZE = 20;
             <thead class="bg-canvas text-[11px] uppercase text-faint">
               <tr>
                 <th class="text-left px-4 py-2.5">Owner</th>
+                <th class="text-left px-4 py-2.5">KYC</th>
                 <th class="text-left px-4 py-2.5">Onboarding</th>
                 <th class="text-left px-4 py-2.5">Status</th>
                 <th class="text-left px-4 py-2.5">Portfolio</th>
@@ -104,10 +118,18 @@ const PAGE_SIZE = 20;
             </thead>
             <tbody>
               @for (o of rows(); track o.id) {
-                <tr class="border-t border-border" [attr.data-testid]="'owner-' + o.id">
+                <tr class="border-t border-border hover:bg-canvas cursor-pointer" [attr.data-testid]="'owner-' + o.id"
+                    (click)="open(o, $event)">
                   <td class="px-4 py-3">
-                    <p class="font-medium text-content">{{ o.phone }}</p>
-                    <p class="text-[12px] text-faint">{{ o.email ?? '—' }} · joined {{ o.createdAt | date: 'd MMM y' }}</p>
+                    <a [routerLink]="['/admin/owners', o.id]" [attr.data-testid]="'open-' + o.id"
+                       class="font-semibold text-content hover:text-accent">{{ o.name || o.phone }}</a>
+                    <p class="text-[12px] text-faint">
+                      @if (o.name) { {{ o.phone }} · }{{ o.email ?? 'no email' }} · joined {{ o.createdAt | date: 'd MMM y' }}
+                    </p>
+                  </td>
+                  <td class="px-4 py-3">
+                    <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full" [class]="kycClass(o.kycStatus)"
+                          [attr.data-testid]="'kyc-' + o.id">{{ kycLabel(o.kycStatus) }}</span>
                   </td>
                   <td class="px-4 py-3">
                     <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full"
@@ -135,21 +157,25 @@ const PAGE_SIZE = 20;
                     </span>
                   </td>
                   <td class="px-4 py-3 text-right whitespace-nowrap">
-                    @if (o.status === 'SUSPENDED') {
-                      <button (click)="setStatus(o, 'ACTIVE')" [disabled]="acting()" [attr.data-testid]="'activate-' + o.id"
-                              class="h-9 px-3 rounded-lg border border-border text-content text-[13px] font-semibold disabled:opacity-60">Reactivate</button>
-                    } @else {
-                      <button (click)="setStatus(o, 'SUSPENDED')" [disabled]="acting()" [attr.data-testid]="'suspend-' + o.id"
-                              class="h-9 px-3 rounded-lg border border-danger text-danger text-[13px] font-semibold disabled:opacity-60">Suspend</button>
+                    <a [routerLink]="['/admin/owners', o.id]" [attr.data-testid]="'manage-' + o.id"
+                       class="inline-flex items-center h-9 px-3 rounded-lg bg-accent text-white text-[13px] font-semibold">Manage</a>
+                    @if (canAdminister()) {
+                      @if (o.status === 'SUSPENDED') {
+                        <button (click)="setStatus(o, 'ACTIVE')" [disabled]="acting()" [attr.data-testid]="'activate-' + o.id"
+                                class="ml-2 h-9 px-3 rounded-lg border border-border text-content text-[13px] font-semibold disabled:opacity-60">Reactivate</button>
+                      } @else {
+                        <button (click)="setStatus(o, 'SUSPENDED')" [disabled]="acting()" [attr.data-testid]="'suspend-' + o.id"
+                                class="ml-2 h-9 px-3 rounded-lg border border-danger text-danger text-[13px] font-semibold disabled:opacity-60">Suspend</button>
+                      }
                     }
                   </td>
                 </tr>
 
                 @if (openOwner() === o.id) {
                   <tr class="border-t border-border bg-canvas" [attr.data-testid]="'detail-' + o.id">
-                    <td colspan="5" class="px-4 py-4">
+                    <td colspan="6" class="px-4 py-4">
                       <div class="flex items-center justify-between mb-3">
-                        <p class="text-[13px] font-semibold text-content">Properties owned by {{ o.phone }}</p>
+                        <p class="text-[13px] font-semibold text-content">Properties owned by {{ o.name || o.phone }}</p>
                         <a routerLink="/properties/new" [queryParams]="{ ownerId: o.id }" data-testid="create-for-owner"
                            class="h-9 px-3 rounded-lg bg-accent text-white text-[13px] font-semibold flex items-center">+ Create property for this owner</a>
                       </div>
@@ -204,6 +230,7 @@ export class PropertyOwnersComponent {
   private readonly svc = inject(AdminOwnersService);
   private readonly properties = inject(PropertiesService);
   private readonly session = inject(SessionStore);
+  private readonly router = inject(Router);
 
   readonly rows = signal<AdminOwner[]>([]);
   readonly total = signal(0);
@@ -223,9 +250,12 @@ export class PropertyOwnersComponent {
   readonly portfolioLoading = signal(false);
   readonly portfolioError = signal<string | null>(null);
 
+  readonly query = signal('');
+  private searchTimer: ReturnType<typeof setTimeout> | null = null;
+
   protected form: CreateOwnerPayload = { phone: '', email: '' };
   readonly pages = computed(() => Math.max(1, Math.ceil(this.total() / PAGE_SIZE)));
-  /** Mutation here is OWNER_ADMINISTRATION; the route guard already checks it. */
+  /** Creating / suspending owner accounts is OWNER_ADMINISTRATION (Super); the page itself is OWNER_MANAGEMENT. */
   readonly canAdminister = computed(() => this.session.hasCapability('OWNER_ADMINISTRATION'));
 
   constructor() { this.reload(); }
@@ -235,7 +265,7 @@ export class PropertyOwnersComponent {
   reload(): void {
     this.loading.set(true);
     this.error.set(null);
-    this.svc.list(this.page(), PAGE_SIZE).subscribe({
+    this.svc.list(this.page(), PAGE_SIZE, this.query()).subscribe({
       next: (res) => {
         this.rows.set(res.data ?? []);
         this.total.set(res.meta?.total ?? (res.data?.length ?? 0));
@@ -243,6 +273,30 @@ export class PropertyOwnersComponent {
       },
       error: (e) => { this.error.set(apiErrorMessage(e, 'Could not load property owners.')); this.loading.set(false); },
     });
+  }
+
+  /** Server-side search, debounced; always back to page 1. */
+  onSearch(q: string): void {
+    this.query.set(q);
+    if (this.searchTimer) clearTimeout(this.searchTimer);
+    this.searchTimer = setTimeout(() => { this.page.set(1); this.openOwner.set(null); this.reload(); }, 300);
+  }
+
+  /** A click anywhere on the row opens the owner, except on its own buttons and links. */
+  open(o: AdminOwner, ev: Event): void {
+    if ((ev.target as HTMLElement | null)?.closest('a,button,input')) return;
+    this.router.navigate(['/admin/owners', o.id]);
+  }
+
+  kycLabel(s: string): string {
+    return ({ APPROVED: 'KYC approved', SUBMITTED: 'KYC to review', UNDER_REVIEW: 'KYC in review', REJECTED: 'KYC rejected' } as Record<string, string>)[s] ?? 'No KYC';
+  }
+
+  kycClass(s: string): string {
+    if (s === 'APPROVED') return 'bg-success-subtle text-success';
+    if (s === 'REJECTED') return 'bg-danger-subtle text-danger';
+    if (s === 'SUBMITTED' || s === 'UNDER_REVIEW') return 'bg-warning-subtle text-warning';
+    return 'bg-canvas text-muted border border-border';
   }
 
   go(page: number): void {
