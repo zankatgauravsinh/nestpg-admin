@@ -18,12 +18,13 @@ const details = (over: Record<string, unknown> = {}) => ({
     lastLoginAt: null, createdAt: '2026-12-01T00:00:00.000Z', name: 'Asha Patel', kycStatus: 'NOT_STARTED',
     onboarding: { phoneVerified: true, hasPassword: false, loginable: true },
     properties: { total: 1, draft: 1, pendingReview: 0, active: 0 },
+    roles: [{ role: 'PG_OWNER', status: 'ACTIVE', source: 'SIGNUP', createdAt: '2026-12-01T00:00:00.000Z' }],
   },
   profile: {
     fullName: 'Asha Patel', dateOfBirth: null, gender: null, addressLine1: null, city: 'Pune', state: null,
     pincode: null, occupation: null, emergencyContactName: null, emergencyContactPhone: null,
   },
-  kyc: { status: 'NOT_STARTED', submittedAt: null, reviewedAt: null, rejectionReason: null, documents: 0 },
+  kyc: { status: 'NOT_STARTED', submittedAt: null, reviewedAt: null, rejectionReason: null, documents: 0, needsStaffConfirmation: false },
   stats: { beds: { total: 4, occupied: 1, available: 3 }, currentResidents: 1, bookings: { upcoming: 0, checkedIn: 1 } },
   checklist: [
     { key: 'PHONE_VERIFIED', done: true }, { key: 'PROFILE_NAME', done: true }, { key: 'KYC_DOCUMENTS', done: false },
@@ -100,6 +101,39 @@ describe('OwnerDetailComponent', () => {
     req.flush(ok({}));
     flushDetails(f, details({ owner: { ...details().owner, status: 'SUSPENDED' } }));
     expect(el(f, 'owner-activate')).toBeTruthy();
+  });
+
+  /*
+   * V3_051 — one person, many roles: an owner who also stays with Zurapo on the
+   * same number. Suspension is of the OWNER role only.
+   */
+  describe('an owner who is also a resident', () => {
+    const both = () => details({ owner: { ...details().owner, roles: [
+      { role: 'TENANT', status: 'ACTIVE', source: 'SIGNUP', createdAt: '2026-11-01T00:00:00.000Z' },
+      { role: 'PG_OWNER', status: 'ACTIVE', source: 'SELF_ENROLL', createdAt: '2026-12-04T00:00:00.000Z' },
+    ] } });
+
+    it('says so in the header', () => {
+      const f = setup();
+      flushDetails(f, both());
+      expect(el(f, 'owner-also')?.textContent).toContain('Also a resident');
+    });
+
+    it('a plain owner shows no such chip', () => {
+      const f = setup();
+      flushDetails(f);
+      expect(el(f, 'owner-also')).toBeNull();
+    });
+
+    it('suspending says their stays are not affected', () => {
+      const f = setup(SUPER);
+      flushDetails(f, both());
+      el(f, 'owner-suspend')!.click();
+      http.expectOne(url('/admin/owners/o-1/status')).flush(ok({}));
+      f.detectChanges();
+      expect(el(f, 'owner-toast')?.textContent).toContain('stays as a resident are not affected');
+      flushDetails(f, both());
+    });
   });
 
   it('shows a distinct error with retry when the owner cannot be loaded', () => {
@@ -196,7 +230,7 @@ describe('OwnerDetailComponent', () => {
     });
 
     it('approves through the normal review once documents exist; a reject needs a reason', async () => {
-      const submitted = details({ kyc: { status: 'SUBMITTED', submittedAt: '2026-12-04T00:00:00.000Z', reviewedAt: null, rejectionReason: null, documents: 1 } });
+      const submitted = details({ kyc: { status: 'SUBMITTED', submittedAt: '2026-12-04T00:00:00.000Z', reviewedAt: null, rejectionReason: null, documents: 1, needsStaffConfirmation: false } });
       const f = setup(OPS, 'kyc');
       flushDetails(f, submitted);
       http.expectOne(url('/kyc/o-1/documents')).flush(ok([
@@ -214,6 +248,50 @@ describe('OwnerDetailComponent', () => {
       f.detectChanges();
       expect(el(f, 'kyc-review')).toBeNull();
       expect(el(f, 'kyc-upload-locked')).toBeTruthy();
+    });
+  });
+
+  /* V3_051 — KYC approved by the PG the person stays at: staff must confirm it before listings can go for review. */
+  describe('KYC approved by their PG', () => {
+    const pgApproved = () => details({ kyc: {
+      status: 'APPROVED', submittedAt: '2026-11-20T00:00:00.000Z', reviewedAt: '2026-11-21T00:00:00.000Z',
+      rejectionReason: null, documents: 2, needsStaffConfirmation: true } });
+    const docs = [{ id: 'd-1', docType: 'AADHAAR_FRONT', submissionNo: 1, status: 'APPROVED', mediaType: 'image', createdAt: '2026-11-20T00:00:00.000Z' }];
+
+    it('is shown as "KYC to confirm", and confirming goes through the normal review as APPROVED', () => {
+      const f = setup(OPS, 'kyc');
+      flushDetails(f, pgApproved());
+      http.expectOne(url('/kyc/o-1/documents')).flush(ok(docs));
+      f.detectChanges();
+      expect(el(f, 'owner-kyc')?.textContent).toContain('KYC to confirm');
+      expect(el(f, 'kyc-badge')?.textContent).toContain('KYC to confirm');
+      expect(el(f, 'kyc-review')).toBeNull();   // not a fresh submission
+      el(f, 'kyc-confirm-staff')!.click();
+      const req = http.expectOne(url('/kyc/o-1/review'));
+      expect(req.request.body).toEqual({ decision: 'APPROVED', reason: undefined });
+      req.flush(ok({}));
+      flushDetails(f, details({ kyc: { ...pgApproved().kyc, needsStaffConfirmation: false } }));
+      http.expectOne(url('/kyc/o-1/documents')).flush(ok(docs));
+      f.detectChanges();
+      expect(el(f, 'kyc-confirm')).toBeNull();
+      expect(el(f, 'kyc-badge')?.textContent).toContain('KYC approved');
+    });
+
+    it('a staff member without KYC operations is told a reviewer must confirm it', () => {
+      const f = setup(['OWNER_MANAGEMENT'], 'kyc');
+      flushDetails(f, pgApproved());
+      http.expectOne(url('/kyc/o-1/documents')).flush(ok(docs));
+      f.detectChanges();
+      expect(el(f, 'kyc-confirm-staff')).toBeNull();
+      expect(el(f, 'kyc-confirm-no-access')).toBeTruthy();
+    });
+
+    it('the Properties tab explains that listings wait for Zurapo’s confirmation', () => {
+      const f = setup(OPS, 'properties');
+      flushDetails(f, pgApproved());
+      http.expectOne((r) => r.url === url('/admin/properties')).flush(ok([property()], { page: 1, limit: 100, total: 1 }));
+      f.detectChanges();
+      expect(el(f, 'props-kyc-note')?.textContent).toContain('Confirm it on the KYC tab');
     });
   });
 

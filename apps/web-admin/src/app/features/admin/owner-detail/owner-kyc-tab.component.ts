@@ -38,7 +38,11 @@ const MAX_BYTES = 10 * 1024 * 1024;
                 @if (!d.kyc.submittedAt) { Nothing uploaded yet. }
               </p>
             </div>
-            <span class="text-[12px] font-semibold px-2.5 py-1 rounded-full" [class]="kycClass(d.kyc.status)" data-testid="kyc-badge">{{ kycLabel(d.kyc.status) }}</span>
+            @if (d.kyc.needsStaffConfirmation) {
+              <span class="text-[12px] font-semibold px-2.5 py-1 rounded-full bg-warning-subtle text-warning" data-testid="kyc-badge">KYC to confirm</span>
+            } @else {
+              <span class="text-[12px] font-semibold px-2.5 py-1 rounded-full" [class]="kycClass(d.kyc.status)" data-testid="kyc-badge">{{ kycLabel(d.kyc.status) }}</span>
+            }
           </div>
           @if (d.kyc.status === 'REJECTED' && d.kyc.rejectionReason) {
             <p class="mt-3 rounded-lg bg-danger-subtle text-danger text-[13px] px-3 py-2" data-testid="kyc-reason">Rejected: {{ d.kyc.rejectionReason }}</p>
@@ -64,6 +68,23 @@ const MAX_BYTES = 10 * 1024 * 1024;
                 </div>
               }
               @if (decideError(); as e) { <p class="mt-2 text-sm text-danger" data-testid="kyc-decide-error">{{ e }}</p> }
+            </div>
+          }
+
+          @if (d.kyc.needsStaffConfirmation) {
+            <!-- V3_051: approved by the PG they stay at — enough for a stay, not for listing. -->
+            <div class="mt-4 pt-4 border-t border-border" data-testid="kyc-confirm">
+              <p class="text-[13px] text-muted mb-2">
+                The PG this person stays at approved these documents for their stay. Listing a property needs Zurapo’s own check:
+                review every document, then confirm.
+              </p>
+              @if (canReview()) {
+                <button (click)="decide('APPROVED')" [disabled]="deciding() || docs().length === 0" data-testid="kyc-confirm-staff"
+                        class="h-10 px-4 rounded-lg bg-success text-white text-sm font-semibold disabled:opacity-60">Confirm KYC for listing</button>
+              } @else {
+                <p class="text-[13px] text-muted" data-testid="kyc-confirm-no-access">A KYC reviewer needs to confirm it.</p>
+              }
+              @if (decideError(); as e) { <p class="mt-2 text-sm text-danger" data-testid="kyc-confirm-error">{{ e }}</p> }
             </div>
           }
         </section>

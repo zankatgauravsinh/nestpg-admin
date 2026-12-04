@@ -17,8 +17,14 @@ const owner = (over: Record<string, unknown> = {}) => ({
   phoneVerifiedAt: '2026-09-01T00:00:00.000Z', lastLoginAt: null, createdAt: '2026-09-01T00:00:00.000Z',
   onboarding: { phoneVerified: true, hasPassword: true, loginable: true },
   properties: { total: 2, draft: 1, pendingReview: 0, active: 1 },
+  roles: [{ role: 'PG_OWNER', status: 'ACTIVE', source: 'SIGNUP', createdAt: '2026-09-01T00:00:00.000Z' }],
   ...over,
 });
+/** V3_051 — the same person also stays with Zurapo. */
+const ALSO_RESIDENT = [
+  { role: 'TENANT', status: 'ACTIVE', source: 'SIGNUP', createdAt: '2026-08-01T00:00:00.000Z' },
+  { role: 'PG_OWNER', status: 'ACTIVE', source: 'ADMIN', createdAt: '2026-12-04T00:00:00.000Z' },
+];
 
 const propertyRow = (over: Record<string, unknown> = {}) => ({
   id: 'p-1', name: 'Maple Nivas', propertyType: 'COLIVING', status: 'DRAFT', city: 'Pune',
@@ -131,6 +137,30 @@ describe('PropertyOwnersComponent', () => {
     f.detectChanges();
     flushList(f, [owner({ id: 'o-2', phone: '9812345678' })]);
     expect(el(f, 'toast')?.textContent).toContain('OTP sent to 9812345678');
+  });
+
+  it('a resident’s number gets owner access on the same account, and the message says so (no "created")', async () => {
+    const f = setup();
+    flushList(f, []);
+    await openForm(f);
+    type(f, 'owner-phone', '9822000002');
+    await f.whenStable();
+    (el(f, 'create-form') as HTMLFormElement).dispatchEvent(new Event('submit'));
+    f.detectChanges();
+    const msg = 'This number already had a Zurapo account. Owner access was added to it, so they sign in with the same number.';
+    http.expectOne((r) => r.url === OWNERS && r.method === 'POST')
+      .flush({ data: { message: msg, owner: owner({ id: 'o-3', phone: '9822000002', roles: ALSO_RESIDENT }) } });
+    f.detectChanges();
+    flushList(f, [owner({ id: 'o-3', phone: '9822000002', roles: ALSO_RESIDENT })]);
+    expect(el(f, 'toast')?.textContent).toContain('Owner access was added');
+    expect(el(f, 'toast')?.textContent).not.toContain('created');
+    expect(el(f, 'also-o-3')?.textContent).toContain('Also a resident');
+  });
+
+  it('a plain owner row has no "also" chip', () => {
+    const f = setup();
+    flushList(f, [owner()]);
+    expect(el(f, 'also-o-1')).toBeNull();
   });
 
   it('refuses an invalid phone before calling the API', async () => {

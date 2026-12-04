@@ -8,6 +8,7 @@ import { SessionStore } from '../../core/auth/session.store';
 import { apiErrorMessage } from '../../core/http/api-error';
 import { IconComponent } from '../../shared/components/icon.component';
 import { InrPipe } from '../../shared/pipes/inr.pipe';
+import { alsoRoleChips } from './owner-detail/owner-ui';
 
 const PAGE_SIZE = 20;
 
@@ -123,6 +124,10 @@ const PAGE_SIZE = 20;
                   <td class="px-4 py-3">
                     <a [routerLink]="['/admin/owners', o.id]" [attr.data-testid]="'open-' + o.id"
                        class="font-semibold text-content hover:text-accent">{{ o.name || o.phone }}</a>
+                    @for (chip of alsoRoles(o); track chip) {
+                      <span class="ml-1.5 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-canvas text-muted border border-border"
+                            [attr.data-testid]="'also-' + o.id">{{ chip }}</span>
+                    }
                     <p class="text-[12px] text-faint">
                       @if (o.name) { {{ o.phone }} · }{{ o.email ?? 'no email' }} · joined {{ o.createdAt | date: 'd MMM y' }}
                     </p>
@@ -288,6 +293,9 @@ export class PropertyOwnersComponent {
     this.router.navigate(['/admin/owners', o.id]);
   }
 
+  /** V3_051 — "Also a resident" when the owner stays with Zurapo on the same number. */
+  alsoRoles(o: AdminOwner): string[] { return alsoRoleChips(o.roles, 'PG_OWNER'); }
+
   kycLabel(s: string): string {
     return ({ APPROVED: 'KYC approved', SUBMITTED: 'KYC to review', UNDER_REVIEW: 'KYC in review', REJECTED: 'KYC rejected' } as Record<string, string>)[s] ?? 'No KYC';
   }
@@ -319,7 +327,12 @@ export class PropertyOwnersComponent {
         this.saving.set(false);
         this.showCreate.set(false);
         this.form = { phone: '', email: '' };
-        this.flash(`${r.owner.phone} created. ${r.message} — they verify it and then sign in to the Owner app.`);
+        // V3_051 — a resident's number gets owner access on the SAME account
+        // (no OTP sent); the server's message says so.
+        const existing = (r.owner.roles ?? []).some((m) => m.role !== 'PG_OWNER');
+        this.flash(existing
+          ? `${r.owner.phone}: ${r.message}`
+          : `${r.owner.phone} created. ${r.message} — they verify it and then sign in to the Owner app.`);
         this.reload();
       },
       error: (e) => { this.saving.set(false); this.createError.set(apiErrorMessage(e, 'Could not create the owner.')); },

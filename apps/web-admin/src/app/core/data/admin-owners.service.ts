@@ -5,6 +5,19 @@ import { ApiResponse } from '../api/api.types';
 import { ApiBooking } from './bookings.service';
 import { ApiPayment } from './payments.service';
 
+/**
+ * V3_051 — one person, many roles. A membership in `user_roles`: an owner may
+ * also be a resident on the same phone, and the owner role can be suspended on
+ * its own (the person's stays are untouched).
+ */
+export interface RoleMembership {
+  role: string;
+  status: 'ACTIVE' | 'SUSPENDED';
+  /** How the role was added: SIGNUP / SELF_ENROLL (the person confirmed in an app) / ADMIN / STAFF / BACKFILL. */
+  source: string;
+  createdAt: string;
+}
+
 /** A property owner as `/admin/owners` projects it (A4 + owner management). */
 export interface AdminOwner {
   id: string;
@@ -20,6 +33,8 @@ export interface AdminOwner {
   name: string | null;
   /** `user_kyc.status`; NOT_STARTED when there is no record. */
   kycStatus: string;
+  /** V3_051 — every role the person holds (always includes PG_OWNER here). */
+  roles: RoleMembership[];
 }
 
 export interface CreateOwnerPayload { phone: string; email?: string }
@@ -48,7 +63,14 @@ export type OwnerChecklistKey =
 export interface OwnerDetails {
   owner: AdminOwner;
   profile: OwnerProfile;
-  kyc: { status: string; submittedAt: string | null; reviewedAt: string | null; rejectionReason: string | null; documents: number };
+  kyc: {
+    status: string; submittedAt: string | null; reviewedAt: string | null; rejectionReason: string | null; documents: number;
+    /**
+     * V3_051 — APPROVED, but by the person's PG owner (enough for a stay), not
+     * by Zurapo staff. Listing needs a staff approval: confirm it on the KYC tab.
+     */
+    needsStaffConfirmation: boolean;
+  };
   stats: {
     beds: { total: number; occupied: number; available: number };
     currentResidents: number;

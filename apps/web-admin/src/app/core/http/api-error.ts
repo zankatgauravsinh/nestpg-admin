@@ -36,7 +36,10 @@ function humanize(code: string): string {
     PROPERTY_HAS_NO_LOCATION: 'This property isn’t pinned on the map yet. The owner pins it in the Owner app: Edit property, then Address.',
     BED_DAILY_RATE_NOT_SET: 'This bed has no daily rate yet, so it can’t take a new booking. Ask the owner to set it.',
     BED_WITHOUT_DAILY_PRICE: 'Every bed needs a daily rate before this listing can be approved. Ask the owner to set the missing daily rates.',
-    OWNER_NOT_VERIFIED: 'The owner’s KYC must be approved before their listings can go for review.',
+    // V3_051: an approval by the PG the person stays at doesn't count — confirm it on the owner's KYC tab.
+    OWNER_NOT_VERIFIED: 'The owner’s KYC must be approved by Zurapo before their listings can go for review. If it shows “KYC to confirm”, confirm it on their KYC tab.',
+    // V3_051: one person can be an owner and a resident, but never at their own property.
+    OWN_PROPERTY: 'This person owns that property, so they can’t book or review it.',
     PROPERTY_HAS_NO_BEDS: 'Add at least one bed before submitting this listing.',
     PROPERTY_HAS_NO_PHOTOS: 'Add at least one property photo before submitting this listing.',
     ROOM_WITHOUT_PHOTOS: 'Every listed room needs a photo before this listing can be submitted.',

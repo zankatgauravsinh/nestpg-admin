@@ -5,7 +5,7 @@ import { AdminOwnersService, OwnerChecklistKey, OwnerDetails } from '../../../co
 import { SessionStore } from '../../../core/auth/session.store';
 import { apiErrorMessage } from '../../../core/http/api-error';
 import { IconComponent } from '../../../shared/components/icon.component';
-import { kycClass, kycLabel, statusClass, humanize } from './owner-ui';
+import { alsoRoleChips, kycClass, kycLabel, statusClass, humanize } from './owner-ui';
 import { OwnerProfileTabComponent } from './owner-profile-tab.component';
 import { OwnerKycTabComponent } from './owner-kyc-tab.component';
 import { OwnerPropertiesTabComponent } from './owner-properties-tab.component';
@@ -31,7 +31,7 @@ const STEPS: Step[] = [
   { key: 'PHONE_VERIFIED', title: 'Phone verified', hint: 'The owner verifies the one-time code sent to their phone. Only they can do this.' },
   { key: 'PROFILE_NAME', title: 'Profile filled in', hint: 'Their name (and anything else you have) on the Profile tab.', action: { label: 'Edit profile', tab: 'profile' } },
   { key: 'KYC_DOCUMENTS', title: 'KYC documents uploaded', hint: 'Upload their Aadhaar and PAN — for example the photos they sent you.', action: { label: 'Upload KYC', tab: 'kyc' } },
-  { key: 'KYC_APPROVED', title: 'KYC approved', hint: 'Check the documents and approve. Listings can only go for review after this.', action: { label: 'Review KYC', tab: 'kyc' } },
+  { key: 'KYC_APPROVED', title: 'KYC approved by Zurapo', hint: 'Check the documents and approve. Listings can only go for review after this — an approval by the PG they stay at doesn’t count until Zurapo confirms it.', action: { label: 'Review KYC', tab: 'kyc' } },
   { key: 'FIRST_PROPERTY', title: 'First property created', hint: 'Create the property, then add buildings, rooms, beds, photos and the map pin.', action: { label: 'Create property', create: true } },
   { key: 'LISTING_LIVE', title: 'A listing is live', hint: 'Submit it for review on their behalf, then approve it in Property Review.', action: { label: 'Open properties', tab: 'properties' } },
 ];
@@ -83,7 +83,14 @@ const STEPS: Step[] = [
               </p>
               <div class="flex flex-wrap gap-2 mt-3">
                 <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full" [class]="statusClass(d.owner.status)" data-testid="owner-status">{{ humanize(d.owner.status) }}</span>
-                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full" [class]="kycClass(d.kyc.status)" data-testid="owner-kyc">{{ kycLabel(d.kyc.status) }}</span>
+                @if (d.kyc.needsStaffConfirmation) {
+                  <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-warning-subtle text-warning" data-testid="owner-kyc">KYC to confirm</span>
+                } @else {
+                  <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full" [class]="kycClass(d.kyc.status)" data-testid="owner-kyc">{{ kycLabel(d.kyc.status) }}</span>
+                }
+                @for (chip of alsoRoles(); track chip) {
+                  <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-canvas text-muted border border-border" data-testid="owner-also">{{ chip }}</span>
+                }
                 <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full"
                       [class]="d.owner.onboarding.phoneVerified ? 'bg-success-subtle text-success' : 'bg-warning-subtle text-warning'">
                   {{ d.owner.onboarding.phoneVerified ? 'Phone verified' : 'Awaiting code' }}
@@ -221,6 +228,8 @@ export class OwnerDetailComponent {
   readonly actionError = signal<string | null>(null);
 
   readonly canAdminister = computed(() => this.session.hasCapability('OWNER_ADMINISTRATION'));
+  /** V3_051 — "Also a resident": the same person stays with Zurapo on this number. */
+  readonly alsoRoles = computed(() => alsoRoleChips(this.details()?.owner.roles, 'PG_OWNER'));
   private readonly doneMap = computed(() => new Map((this.details()?.checklist ?? []).map((c) => [c.key, c.done])));
   readonly doneCount = computed(() => STEPS.filter((s) => this.doneMap().get(s.key)).length);
   /** The first step not yet done — highlighted as "do this next". */
@@ -261,7 +270,13 @@ export class OwnerDetailComponent {
     this.svc.setStatus(this.id, status).subscribe({
       next: () => {
         this.acting.set(false);
-        this.flash(status === 'SUSPENDED' ? 'Owner suspended. Their sessions were revoked.' : 'Owner reactivated.');
+        // V3_051 — suspension is of the OWNER role: their resident side (stays, payments) is untouched.
+        const alsoResident = this.alsoRoles().length > 0;
+        this.flash(status === 'SUSPENDED'
+          ? (alsoResident
+            ? 'Owner access suspended. Their Owner app sessions were revoked; their stays as a resident are not affected.'
+            : 'Owner suspended. Their sessions were revoked.')
+          : 'Owner reactivated.');
         this.reload();
       },
       error: (e) => { this.acting.set(false); this.actionError.set(apiErrorMessage(e, 'Could not apply that change.')); },

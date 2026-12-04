@@ -36,6 +36,15 @@ export const ROLE_LABELS: Record<string, string> = {
   SUPER_ADMIN: 'Super Admin', OPS_ADMIN: 'Operations Admin', FINANCE_ADMIN: 'Finance Admin', PG_OWNER: 'Owner',
 };
 
+/**
+ * V3_051 — the person's roles besides the one this page is about, as chips
+ * ("Also a resident"). Only consumer roles: staff never share a number.
+ */
+export function alsoRoleChips(roles: { role: string }[] | null | undefined, except: string): string[] {
+  const label: Record<string, string> = { TENANT: 'Also a resident', PG_OWNER: 'Also an owner' };
+  return (roles ?? []).filter((r) => r.role !== except && label[r.role]).map((r) => label[r.role]!);
+}
+
 /** Paisa (number or numeric string) → "₹1,234". */
 export function rupees(paisa: number | string | null | undefined): string {
   const n = Number(paisa ?? 0) / 100;

@@ -34,9 +34,13 @@ import { humanize, statusClass } from './owner-ui';
       </a>
     </div>
 
-    @if (d.kyc.status !== 'APPROVED') {
+    @if (!kycApproved()) {
       <div class="mb-4 rounded-lg border border-warning/40 bg-warning-subtle px-4 py-3 text-[13px] text-content" data-testid="props-kyc-note">
-        You can build this owner's listings now, but they can only be submitted for review once the owner's KYC is approved.
+        @if (d.kyc.needsStaffConfirmation) {
+          The PG this owner stays at approved their KYC, but listings need Zurapo’s own approval. Confirm it on the KYC tab, then submit.
+        } @else {
+          You can build this owner's listings now, but they can only be submitted for review once the owner's KYC is approved.
+        }
       </div>
     }
     @if (toast(); as t) { <p class="mb-3 text-sm text-success" data-testid="props-toast">{{ t }}</p> }
@@ -133,7 +137,8 @@ export class OwnerPropertiesTabComponent {
     };
   });
 
-  readonly kycApproved = computed(() => this.details().kyc.status === 'APPROVED');
+  /** V3_051 — approved BY ZURAPO: an approval by the PG they stay at doesn't let listings go for review. */
+  readonly kycApproved = computed(() => this.details().kyc.status === 'APPROVED' && !this.details().kyc.needsStaffConfirmation);
   readonly canSubmit = computed(() => this.session.hasCapability('OWNER_MANAGEMENT'));
 
   constructor() {

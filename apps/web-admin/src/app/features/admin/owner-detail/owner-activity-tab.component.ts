@@ -82,7 +82,7 @@ export class OwnerActivityTabComponent {
   icon(action: string): string {
     return ({
       PROFILE_UPDATED: 'edit', KYC_DOCUMENT_UPLOADED: 'upload_file', KYC_APPROVED: 'verified', KYC_REJECTED: 'gpp_bad',
-      PROPERTY_CREATED: 'add_home', PROPERTY_SUBMITTED: 'send',
+      PROPERTY_CREATED: 'add_home', PROPERTY_SUBMITTED: 'send', OWNER_ROLE_ADDED: 'person_add',
     } as Record<string, string>)[action] ?? 'history';
   }
 
@@ -97,7 +97,10 @@ export class OwnerActivityTabComponent {
         const t = String(d['docType'] ?? '');
         return `Uploaded ${OWNER_KYC_DOC_TYPES.find((x) => x.type === t)?.label ?? 'a KYC document'}`;
       }
-      case 'KYC_APPROVED': return 'Approved the KYC';
+      // V3_051: a staff confirmation of a PG-approved KYC carries its reason.
+      case 'KYC_APPROVED': return `Approved the KYC${d['reason'] ? `: ${d['reason']}` : ''}`;
+      // V3_051: the number was already a resident's — owner access was added to that account.
+      case 'OWNER_ROLE_ADDED': return 'Added owner access to their existing Zurapo account';
       case 'KYC_REJECTED': return `Rejected the KYC${d['reason'] ? `: ${d['reason']}` : ''}`;
       case 'PROPERTY_CREATED': return `Created the property ${d['propertyName'] ?? ''}`.trim();
       case 'PROPERTY_SUBMITTED':
