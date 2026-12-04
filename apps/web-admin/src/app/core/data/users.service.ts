@@ -57,6 +57,18 @@ export interface KycDocument {
   createdAt: string;
 }
 
+/** Reviewer document metadata (`GET /kyc/:userId/documents`) — never a storage key. */
+export interface KycReviewDocument {
+  id: string;
+  docType: string;
+  submissionNo: number;
+  status: string;
+  mediaType: 'pdf' | 'image' | 'other';
+  createdAt: string;
+  reviewedAt?: string | null;
+  rejectionReason?: string | null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class UsersService {
   private readonly api = inject(ApiService);
@@ -79,6 +91,22 @@ export class UsersService {
   /** Private KYC document metadata (keys only) — view via presign-get. */
   kycDocuments(userId: string): Observable<KycDocument[]> {
     return this.api.get<KycDocument[]>(`/kyc/${userId}/documents`).pipe(catchError(() => of([])));
+  }
+  /**
+   * The KYC queue: users (residents AND owners — an owner's APPROVED KYC is what
+   * lets them submit listings) whose KYC is in one of `statuses`, filtered by the
+   * server so nobody falls off the first page. Errors propagate to the caller.
+   */
+  kycQueue(statuses: readonly string[], limit = 100): Observable<ApiUser[]> {
+    return this.api.get<ApiUser[]>('/users', { kycStatus: statuses.join(','), limit });
+  }
+  /** Reviewer-scoped document metadata (id + type + viewer hint, no keys). */
+  kycReviewDocuments(userId: string): Observable<KycReviewDocument[]> {
+    return this.api.get<KycReviewDocument[]>(`/kyc/${userId}/documents`);
+  }
+  /** 60-second signed link for ONE document, resolved server-side from its id. */
+  kycDocumentUrl(userId: string, documentId: string): Observable<{ url: string; expiresIn: number }> {
+    return this.api.get<{ url: string; expiresIn: number }>(`/kyc/${userId}/documents/${documentId}/url`);
   }
   /** decision is APPROVED | REJECTED; reason is required when REJECTED. */
   reviewKyc(userId: string, decision: 'APPROVED' | 'REJECTED', reason?: string): Observable<unknown> {
