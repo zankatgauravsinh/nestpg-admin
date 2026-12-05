@@ -21,6 +21,14 @@ export const routes: Routes = [
     ],
   },
   {
+    // E-mail verification link (V3_055). Outside the auth guard: the token is the proof.
+    path: 'verify-email',
+    loadComponent: () => import('./features/auth/auth-shell.component').then((m) => m.AuthShellComponent),
+    children: [
+      { path: '', loadComponent: () => import('./features/auth/verify-email.component').then((m) => m.VerifyEmailComponent) },
+    ],
+  },
+  {
     path: '',
     component: AppShellComponent,
     canActivate: [authGuard],

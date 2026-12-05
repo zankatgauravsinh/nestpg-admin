@@ -213,6 +213,24 @@ describe('EmailCampaignsComponent', () => {
     expect(el(f, 'image-save-first')).toBeTruthy();
   });
 
+  it('a test without a verified admin address points to Settings', async () => {
+    const f = setup();
+    await settle(f);
+    el(f, 'campaign-c-1')!.click();
+    f.detectChanges();
+    http.expectOne((r) => r.url === `${BASE}/audience-count`).flush(ok({ audience: 'RESIDENT', count: 5 }));
+    await settle(f);
+    el(f, 'test-btn')!.click();
+    http.expectOne((r) => r.method === 'POST' && r.url === `${BASE}/c-1/test`).flush(
+      { success: false, data: null, meta: null, errors: [{ code: 'ADMIN_EMAIL_NOT_VERIFIED', message: 'Your own e-mail address must be verified to receive a test.' }] },
+      { status: 400, statusText: 'Bad Request' });
+    await settle(f);
+    const hint = el(f, 'needs-email')!;
+    expect(hint.textContent).toContain('verified email address');
+    expect(hint.querySelector('a')!.getAttribute('href')).toBe('/admin/settings');
+    expect(el(f, 'action-error')).toBeNull();
+  });
+
   it('a sent campaign is read-only', async () => {
     const f = setup([camp({ status: 'SENT', counts: counts({ recipients: 3, sent: 3, opened: 1 }) })]);
     await settle(f);

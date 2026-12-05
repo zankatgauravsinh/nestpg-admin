@@ -3,6 +3,7 @@ import { DatePipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
+import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import {
   Campaign, CampaignAudience, CampaignInput, CampaignStatus, CampaignsService,
@@ -86,7 +87,7 @@ export function cleanInput(d: CampaignInput): CampaignInput {
   selector: 'os-email-campaigns',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, FormsModule, IconComponent],
+  imports: [DatePipe, FormsModule, IconComponent, RouterLink],
   template: `
     <div class="p-4 sm:p-6 max-w-[1200px] mx-auto">
       @if (view() === 'list') {
@@ -167,6 +168,12 @@ export function cleanInput(d: CampaignInput): CampaignInput {
 
         @if (notice(); as n) { <p class="mb-4 rounded-xl bg-success-subtle px-4 py-3 text-sm text-content" data-testid="notice">{{ n }}</p> }
         @if (actionError(); as ae) { <p class="mb-4 rounded-xl bg-danger-subtle px-4 py-3 text-sm text-danger" role="alert" data-testid="action-error">{{ ae }}</p> }
+        @if (needsEmail()) {
+          <p class="mb-4 rounded-xl bg-warning-subtle px-4 py-3 text-sm text-content" role="alert" data-testid="needs-email">
+            Test copies go to your own verified email address, and your account doesn’t have one yet.
+            <a routerLink="/admin/settings" class="font-semibold text-accent underline">Add and verify it in Settings</a>, then send the test again.
+          </p>
+        }
 
         <div class="grid gap-5 lg:grid-cols-2">
           <form class="flex flex-col gap-4 rounded-xl border border-border bg-panel p-5" (ngSubmit)="save()" aria-label="Campaign">
@@ -359,6 +366,8 @@ export class EmailCampaignsComponent {
   protected readonly busy = signal(false);
   protected readonly notice = signal<string | null>(null);
   protected readonly actionError = signal<string | null>(null);
+  /** "Send me a test" needs the admin's own verified address (Settings → Email address). */
+  protected readonly needsEmail = signal(false);
   protected readonly formError = signal<string | null>(null);
   protected readonly imageAlt = signal('');
   protected readonly imageBusy = signal(false);
@@ -543,8 +552,14 @@ export class EmailCampaignsComponent {
   protected async sendTest(): Promise<void> {
     const c = this.current();
     if (!c) return;
+    this.needsEmail.set(false);
     await this.act(async () => {
-      await firstValueFrom(this.svc.sendTest(c.id));
+      try {
+        await firstValueFrom(this.svc.sendTest(c.id));
+      } catch (e) {
+        if (apiErrorCode(e).code === 'ADMIN_EMAIL_NOT_VERIFIED') { this.needsEmail.set(true); return; }
+        throw e;
+      }
       this.notice.set('Test sent to your own email address. Check your inbox (and spam).');
     });
   }
