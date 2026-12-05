@@ -80,6 +80,7 @@ export const routes: Routes = [
 
       // Communication
       { path: 'communication', loadComponent: () => import('./features/communication/comms-hub.component').then((m) => m.CommsHubComponent) },
+      { path: 'communication/campaigns', loadComponent: () => import('./features/communication/email-campaigns.component').then((m) => m.EmailCampaignsComponent), canActivate: [capabilityGuard], data: { capabilities: ['MARKETING_CAMPAIGNS'] } },
       { path: 'communication/notifications', loadComponent: () => import('./features/communication/notification-center.component').then((m) => m.NotificationCenterComponent) },
 
       // Administration

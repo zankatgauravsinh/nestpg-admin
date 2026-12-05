@@ -31,7 +31,9 @@ export type Capability =
   | 'DEPOSIT_DISPUTE_OPERATIONS'
   | 'DEPOSIT_DISPUTE_RESOLUTION'
   // zurapo.com launch page "Notify me" sign-ups (V3_049) — SUPER_ADMIN only.
-  | 'LAUNCH_SUBSCRIBERS';
+  | 'LAUNCH_SUBSCRIBERS'
+  // Marketing e-mail campaigns (V3_054) — SUPER + OPS; counts only, never contact details.
+  | 'MARKETING_CAMPAIGNS';
 
 /** The three Admin console roles, for display and for the staff role picker. */
 export const ADMIN_ROLE_LABELS: Record<string, string> = {

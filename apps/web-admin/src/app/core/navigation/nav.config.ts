@@ -55,6 +55,7 @@ export const NAV_CONFIG: NavItem[] = [
   { id: 'sec-communication', label: 'Communication', isSection: true },
   { id: 'comms', label: 'Communication Hub', icon: 'forum', route: '/communication' },
   { id: 'notification-center', label: 'Notification Center', icon: 'notifications', route: '/communication/notifications' },
+  { id: 'email-campaigns', label: 'Email campaigns', icon: 'mail', route: '/communication/campaigns', capabilities: ['MARKETING_CAMPAIGNS'] },
   
 
   { id: 'sec-admin', label: 'Administration', isSection: true, capabilities: ['USER_OPERATIONS'] },
