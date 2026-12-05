@@ -154,7 +154,7 @@ type Tab = 'kyc' | 'payments' | 'documents' | 'stay' | 'activity' | 'tickets' | 
                     <div><p class="text-[11px] text-faint">Floor</p><p class="text-sm font-medium text-content">{{ b.floorNumber != null ? 'Floor ' + b.floorNumber : '—' }}</p></div>
                     <div><p class="text-[11px] text-faint">Room / Bed</p><p class="text-sm font-medium text-content">{{ b.roomNumber ?? '—' }}{{ b.bedLabel ? ' · ' + b.bedLabel : '' }}</p></div>
                     <div><p class="text-[11px] text-faint">From → To</p><p class="text-sm font-medium text-content">{{ (b.checkInDate ?? '—') }} → {{ b.checkOutDate ?? 'Ongoing' }}</p></div>
-                    <div><p class="text-[11px] text-faint">Rent</p><p class="text-sm font-medium text-content">{{ b.rentPaisa | inr }}/mo</p></div>
+                    <div><p class="text-[11px] text-faint">Rent</p><p class="text-sm font-medium text-content">{{ b.rentPaisa | inr }}{{ b.billingUnit === 'DAILY' ? '/night' : '/mo' }}</p></div>
                   </div>
                   <p class="text-[11px] text-faint mt-1.5">{{ b.bookingNumber }} · {{ roomTypeLabel(b.roomType) }}</p>
                 </li>

@@ -24,6 +24,8 @@ export interface ApiBooking {
   checkOutDate?: string | null;
   amountPaise?: number;
   rentPaisa?: number;
+  /** `DAILY` = a short stay (rent is per night, paid upfront); else monthly. */
+  billingUnit?: 'DAILY' | 'MONTHLY' | null;
   totalPaidPaisa?: number;
   advancePaisa?: number;
   securityDepositPaisa?: number;
@@ -121,10 +123,22 @@ export class BookingsService {
   createReservation(dto: { bedId: string; reservedFrom: string }): Observable<unknown> { return this.api.post('/reservations', dto); }
   cancelReservation(id: string): Observable<unknown> { return this.api.post(`/reservations/${id}/cancel`, {}); }
   createBooking(dto: { reservationId: string; rentPaisa: number; paymentMode?: string }): Observable<unknown> { return this.api.post('/bookings', dto); }
-  /** The server's price for converting this hold (`GET /reservations/:id/quote`): the rent a conversion must use. */
-  reservationQuote(id: string): Observable<{ rentPaisa: number; securityDepositPaisa: number } | null> {
-    return this.api.get<{ rentPaisa: number | string; securityDepositPaisa: number | string }>(`/reservations/${id}/quote`).pipe(
-      map((q) => ({ rentPaisa: Number(q.rentPaisa), securityDepositPaisa: Number(q.securityDepositPaisa) })),
+  /**
+   * The server's price for converting this hold (`GET /reservations/:id/quote`).
+   * `rentPaisa` is the RATE a conversion must use (per month, or per night for a
+   * short stay); `totalPaisa` is what the first invoice will be (the whole short stay).
+   */
+  reservationQuote(id: string): Observable<{ rentPaisa: number; totalPaisa: number; units: number; billingUnit: 'DAILY' | 'MONTHLY'; securityDepositPaisa: number } | null> {
+    return this.api.get<{ rentPaisa: number | string; ratePaisa?: number | string; units?: number; billingUnit?: 'DAILY' | 'MONTHLY'; securityDepositPaisa: number | string }>(`/reservations/${id}/quote`).pipe(
+      map((q) => ({
+        // Since short stays the quote's `rentPaisa` is the whole first payment and
+        // `ratePaisa` the unit rate; older servers send only `rentPaisa` (= the rate).
+        rentPaisa: Number(q.ratePaisa ?? q.rentPaisa),
+        totalPaisa: Number(q.rentPaisa),
+        units: Number(q.units ?? 1),
+        billingUnit: q.billingUnit ?? 'MONTHLY',
+        securityDepositPaisa: Number(q.securityDepositPaisa),
+      })),
       catchError(() => of(null)),
     );
   }

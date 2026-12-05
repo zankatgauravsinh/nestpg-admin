@@ -36,6 +36,25 @@ describe('BookingsListComponent — New booking uses the hold’s quoted rent', 
     expect((f.nativeElement.querySelector('[data-testid="quoted-rent"]') as HTMLElement).textContent).toContain('8,000');
   });
 
+  it('a short stay: the booking uses the NIGHTLY rate, and the whole-stay invoice is explained', () => {
+    const { f, c, flushRest } = setup();
+    c.newBooking(); flushRest();
+    c.reservationId = 'res-1'; c.pickHold('res-1');
+    // Since short stays the quote's rentPaisa is the whole first payment; ratePaisa is per night.
+    http.expectOne((r) => r.url.endsWith('/quote')).flush({ success: true, data: { rentPaisa: 200000, ratePaisa: 50000, units: 4, billingUnit: 'DAILY', securityDepositPaisa: 0 } });
+    f.detectChanges();
+    expect(c.rent).toBe(500);
+    const el = f.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('Nightly rent');
+    expect(el.querySelector('[data-testid="quoted-short-stay"]')!.textContent).toContain('4 nights');
+    expect(el.querySelector('[data-testid="quoted-short-stay"]')!.textContent).toContain('2,000');
+    c.submitBooking();
+    const req = http.expectOne((r) => r.url.endsWith('/bookings') && r.method === 'POST');
+    expect(req.request.body).toEqual({ reservationId: 'res-1', rentPaisa: 50000 });
+    req.flush({ success: true, data: {} });
+    flushRest(); // the list reloads after a booking is created
+  });
+
   it('a different rent is refused with the quoted figure in the message', () => {
     const { c, flushRest } = setup();
     c.newBooking(); flushRest();

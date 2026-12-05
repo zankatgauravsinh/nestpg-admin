@@ -105,7 +105,10 @@ type Mode = 'all' | 'check-in' | 'check-out';
             <div class="flex justify-between px-4 py-2.5"><span class="text-sm text-muted">Unit</span><span class="text-sm font-medium text-content">{{ b.floorNumber != null ? 'Floor ' + b.floorNumber + ' · ' : '' }}{{ b.roomNumber ?? '—' }}{{ b.bedLabel ? '-' + b.bedLabel : '' }}</span></div>
             <div class="flex justify-between px-4 py-2.5"><span class="text-sm text-muted">Check-in</span><span class="text-sm font-medium text-content">{{ b.checkInDate ?? '—' }}</span></div>
             <div class="flex justify-between px-4 py-2.5"><span class="text-sm text-muted">Check-out</span><span class="text-sm font-medium text-content">{{ b.checkOutDate ?? 'Ongoing' }}</span></div>
-            <div class="flex justify-between px-4 py-2.5"><span class="text-sm text-muted">Rent</span><span class="text-sm font-medium text-content">{{ b.rentPaisa | inr }}/mo</span></div>
+            <div class="flex justify-between px-4 py-2.5"><span class="text-sm text-muted">Rent</span><span class="text-sm font-medium text-content">{{ b.rentPaisa | inr }}{{ b.billingUnit === 'DAILY' ? '/night' : '/mo' }}</span></div>
+            @if (b.billingUnit === 'DAILY') {
+              <div class="flex justify-between px-4 py-2.5"><span class="text-sm text-muted">Stay type</span><span class="text-sm font-medium text-content" data-testid="short-stay">Short stay (paid upfront)</span></div>
+            }
             <div class="flex justify-between px-4 py-2.5"><span class="text-sm text-muted">Paid</span><span class="text-sm font-medium text-success">{{ b.totalPaidPaisa | inr }}</span></div>
           </div>
           @if (canReadDeposits() && b.id) {
@@ -173,10 +176,13 @@ type Mode = 'all' | 'check-in' | 'check-out';
           <p class="text-[11px] text-faint mt-1.5">Reserve a bed first (Reservations → New reservation).</p>
         </div>
         <div>
-          <label class="block text-[12px] font-medium text-muted mb-1.5">Monthly rent (₹) *</label>
+          <label class="block text-[12px] font-medium text-muted mb-1.5">{{ quotedUnit() === 'DAILY' ? 'Nightly rent (₹) *' : 'Monthly rent (₹) *' }}</label>
           <input name="rent" type="number" [(ngModel)]="rent" placeholder="12000" class="fld" />
           @if (quotedRent() !== null) {
-            <p class="text-[11px] text-faint mt-1.5" data-testid="quoted-rent">Quoted rent for this hold: {{ quotedRent()! | inr: 'full' }}. The booking must use this amount.</p>
+            <p class="text-[11px] text-faint mt-1.5" data-testid="quoted-rent">Quoted rent for this hold: {{ quotedRent()! | inr: 'full' }}{{ quotedUnit() === 'DAILY' ? ' a night' : '' }}. The booking must use this amount.</p>
+            @if (quotedUnit() === 'DAILY') {
+              <p class="text-[11px] text-faint mt-1" data-testid="quoted-short-stay">Short stay: {{ quotedNights() }} night{{ quotedNights() === 1 ? '' : 's' }}, one invoice of {{ quotedTotal()! | inr: 'full' }} for the whole stay, no deposit.</p>
+            }
           }
         </div>
         @if (createErr()) { <p class="text-[13px] text-danger flex items-center gap-1.5"><os-icon name="error" [size]="15" /> {{ createErr() }}</p> }
@@ -223,14 +229,21 @@ export class BookingsListComponent {
 
   /** The server's quote for the selected hold, in paise (null until known). */
   readonly quotedRent = signal<number | null>(null);
+  /** Short stays: the hold's unit, nights and the whole-stay invoice amount. */
+  readonly quotedUnit = signal<'DAILY' | 'MONTHLY'>('MONTHLY');
+  readonly quotedNights = signal(1);
+  readonly quotedTotal = signal<number | null>(null);
 
   /** Picking a hold fills in the server's quoted rent, so Ops never has to guess it. */
   pickHold(id: string): void {
-    this.quotedRent.set(null);
+    this.quotedRent.set(null); this.quotedUnit.set('MONTHLY'); this.quotedTotal.set(null);
     if (!id) return;
     this.svc.reservationQuote(id).subscribe((q) => {
       if (!q || this.reservationId !== id) return;
       this.quotedRent.set(q.rentPaisa);
+      this.quotedUnit.set(q.billingUnit);
+      this.quotedNights.set(q.units);
+      this.quotedTotal.set(q.totalPaisa);
       this.rent = q.rentPaisa / 100;
     });
   }
@@ -245,7 +258,7 @@ export class BookingsListComponent {
   holdOption(r: ApiReservation): string { return reservationOptionLabel(r); }
 
   submitBooking(): void {
-    if (!this.reservationId || !this.rent) { this.createErr.set('Pick a reservation and enter the monthly rent.'); return; }
+    if (!this.reservationId || !this.rent) { this.createErr.set('Pick a reservation and enter the rent.'); return; }
     this.saving.set(true); this.createErr.set(null);
     this.svc.createBooking({ reservationId: this.reservationId, rentPaisa: this.rent * 100 }).subscribe({
       next: () => { this.saving.set(false); this.showCreate.set(false); this.msg.set('Booking created from reservation.'); this.reload$.next(); },
