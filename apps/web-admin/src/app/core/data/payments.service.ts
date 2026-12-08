@@ -31,6 +31,10 @@ export interface PaymentDetail extends ApiPayment {
   allocations: { id: string; invoice_id: string | null; component: string; amount_paisa: number | string }[];
   transactions: { id: string; kind: string; gateway_ref: string | null; created_at: string }[];
   refunds: { id: string; refund_number: string; amount_paisa: number | string; reason: string | null; status: string; created_at: string }[];
+  /** A-G22 — refunds above the approval limit, waiting for / decided by a second admin. */
+  refund_requests?: PaymentRefundRequest[];
+  /** Present when this refund was NOT issued but sent for a second admin's approval. */
+  refundApproval?: { requestId: string; status: 'PENDING'; thresholdPaisa: number };
 }
 
 /** A capture whose amount or currency is not the order's; nothing settles until Finance resolves it. */
@@ -49,6 +53,19 @@ export interface UnappliedPayment {
   paid_at: string | null; booking_number: string | null; invoice_number: string | null; invoice_status: string | null;
   property_name: string | null; payer_name: string | null;
 }
+export interface PaymentRefundRequest {
+  id: string; amount_paisa: number | string; reason: string | null; unapplied_only: boolean;
+  status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED';
+  requested_by: string; requested_by_name: string | null; requested_at: string;
+  decided_by: string | null; decided_by_name: string | null; decided_at: string | null; decision_note: string | null;
+}
+/** A-G22 — a row of the refund approval queue. `mine`: the viewer asked for it, so they can't approve it. */
+export interface RefundRequestRow extends PaymentRefundRequest {
+  payment_id: string; payment_number: string; payment_amount_paisa: number | string; refunded_paisa: number | string;
+  payer_name: string | null; mine: boolean;
+}
+export interface RefundRequestList { items: RefundRequestRow[]; total: number; thresholdPaisa: number }
+
 export interface UnappliedList { items: UnappliedPayment[]; unappliedPaisa: number; total: number }
 
 export interface PaymentQuery { bookingId?: string; payerUserId?: string; status?: string; page?: number; limit?: number }
@@ -89,6 +106,17 @@ export class PaymentsService {
   }
   refundUnapplied(id: string, amountPaisa: number, reason: string): Observable<PaymentDetail> {
     return this.api.post<PaymentDetail>(`/payments/${id}/refund`, { amountPaisa, reason, unappliedOnly: true });
+  }
+  /** A-G22 — the refund approval queue. Errors are not swallowed: a failed read is never "nothing to approve". */
+  refundRequests(state: 'PENDING' | 'DECIDED', page = 1, limit = 20): Observable<RefundRequestList> {
+    return this.api.getPaged<{ items: RefundRequestRow[]; thresholdPaisa: number }>('/payments/ops/refund-requests', { state, page, limit })
+      .pipe(map((r) => ({ items: r.data?.items ?? [], thresholdPaisa: r.data?.thresholdPaisa ?? 0, total: r.meta?.total ?? 0 })));
+  }
+  approveRefundRequest(id: string, note?: string): Observable<PaymentDetail> {
+    return this.api.post<PaymentDetail>(`/payments/ops/refund-requests/${id}/approve`, note ? { note } : {});
+  }
+  rejectRefundRequest(id: string, note: string): Observable<PaymentDetail> {
+    return this.api.post<PaymentDetail>(`/payments/ops/refund-requests/${id}/reject`, { note });
   }
   createOrder(body: { bookingId?: string; invoiceId?: string; purpose: string; amountPaisa: number }): Observable<{ paymentId: string; orderId: string; key: string; amountPaisa: number }> {
     return this.api.post('/payments/razorpay/order', body);

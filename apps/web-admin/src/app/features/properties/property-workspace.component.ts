@@ -15,6 +15,7 @@ import { ModalComponent } from '../../shared/components/modal.component';
 import { ImageUploadComponent } from '../../shared/components/image-upload.component';
 import { UploadService, MediaItem } from '../../core/data/upload.service';
 import { InrPipe } from '../../shared/pipes/inr.pipe';
+import { GateStaffCardComponent } from './gate-staff-card.component';
 
 interface RawBuilding { id: string; name?: string; floors?: number }
 
@@ -23,7 +24,7 @@ interface RawBuilding { id: string; name?: string; floors?: number }
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    FormsModule, RouterLink, MetricCardComponent, IconComponent, EmptyStateComponent, ModalComponent, ImageUploadComponent, InrPipe,
+    FormsModule, RouterLink, MetricCardComponent, IconComponent, EmptyStateComponent, ModalComponent, ImageUploadComponent, InrPipe, GateStaffCardComponent,
   ],
   template: `
     @if (property(); as p) {
@@ -98,6 +99,9 @@ interface RawBuilding { id: string; name?: string; floors?: number }
           </div>
         </div>
       </div>
+
+      <!-- A-G14: caretakers / security who work at this property -->
+      <os-gate-staff-card [propertyId]="p.id" />
 
       <!-- Property gallery (presigned upload → key stored as Media) -->
       <div class="bg-panel border border-border rounded-[16px] p-5 mt-4">

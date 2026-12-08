@@ -12,6 +12,10 @@ export function apiErrorMessage(e: unknown, fallback = 'Something went wrong. Pl
 function humanize(code: string): string {
   const map: Record<string, string> = {
     INVALID_CREDENTIALS: 'Incorrect phone or password.',
+    USER_NOT_GATE_STAFF: 'This account doesn’t have the Caretaker or Security role. Give it that role first.',
+    STAFF_USER_NOT_FOUND: 'No account uses this phone number.',
+    STAFF_ACCOUNT_NOT_ACTIVE: 'This account is suspended or deleted.',
+    GATE_STAFF_NOT_ASSIGNED: 'This person doesn’t work at this property.',
     INVALID_OTP: 'That code is incorrect or has expired.',
     OTP_EXPIRED: 'That code has expired. Request a new one.',
     OTP_RATE_LIMIT_EXCEEDED: 'Too many attempts. Try again in a few minutes.',
@@ -37,6 +41,14 @@ function humanize(code: string): string {
     BED_DAILY_RATE_NOT_SET: 'This bed has no daily rate yet, so it can’t take a new booking. Ask the owner to set it.',
     BED_WITHOUT_DAILY_PRICE: 'Every bed needs a daily rate before this listing can be approved. Ask the owner to set the missing daily rates.',
     // V3_051: an approval by the PG the person stays at doesn't count — confirm it on the owner's KYC tab.
+    // A-G3 / A-G11 (2026-12-06)
+    STAFF_ACCOUNT_REQUIRES_SUPER_ADMIN: 'Only a super admin can change a staff account. Use Staff Management.',
+    CANNOT_SUSPEND_SELF: 'You can’t change the status of your own account.',
+    CANNOT_DEMOTE_SELF: 'You can’t remove your own super admin role.',
+    USER_NOT_FOUND: 'That account no longer exists.',
+    REVIEW_MODERATION_ADMIN_ONLY: 'Only Zurapo admins can moderate reviews.',
+    CANNOT_FLAG_OWN_REVIEW: 'You can’t report your own review.',
+    REVIEW_NOT_FLAGGABLE: 'Only published reviews can be reported.',
     OWNER_NOT_VERIFIED: 'The owner’s KYC must be approved by Zurapo before their listings can go for review. If it shows “KYC to confirm”, confirm it on their KYC tab.',
     // V3_051: one person can be an owner and a resident, but never at their own property.
     OWN_PROPERTY: 'This person owns that property, so they can’t book or review it.',
@@ -47,6 +59,21 @@ function humanize(code: string): string {
     EMAIL_ALREADY_REGISTERED: 'Another account already uses this email.',
     KYC_ALREADY_APPROVED: 'This KYC is already approved, so no new documents can be added.',
     INSUFFICIENT_ROLE: 'Your role can’t do this.',
+    // A-G22 (2026-12-06) — four-eyes on refunds and dispute outcomes.
+    REFUND_APPROVER_MUST_DIFFER: 'You asked for this refund, so another admin has to approve it.',
+    REFUND_APPROVAL_ALREADY_PENDING: 'A refund for this payment is already waiting for approval. Approve or withdraw that one first.',
+    REFUND_REQUEST_NOT_PENDING: 'This refund request has already been decided. Refresh the list.',
+    REFUND_REQUEST_NOT_FOUND: 'That refund request no longer exists.',
+    REFUND_GATEWAY_MISMATCH: 'Razorpay already holds a refund for this payment that isn’t in our records. Check the payment in Razorpay before refunding again.',
+    REFUND_GATEWAY_STATE_UNKNOWN: 'Razorpay’s list of refunds for this payment couldn’t be read in full, so no refund was sent. Try again later.',
+    DISPUTE_EXECUTOR_MUST_DIFFER: 'You resolved this case, so another admin has to apply its outcome.',
+    // A-G7 / A-G8 / A-G13
+    CORPORATE_AGREEMENT_NOT_OPEN: 'This agreement is no longer open for new beds.',
+    EMPLOYEE_NOT_FOUND: 'That employee account doesn’t exist or is suspended.',
+    HR_USER_NOT_ACCOUNT_CONTACT: 'The HR user must be the corporate account’s HR contact.',
+    UPLOAD_SCOPE_STAFF_ONLY: 'Only Zurapo staff can upload this kind of document.',
+    INVALID_OBJECT_KEY: 'That file reference isn’t valid.',
+    RESERVATION_ROLE_NOT_ALLOWED: 'Your role can’t hold beds.',
   };
   return map[code] ?? code.replace(/_/g, ' ').toLowerCase().replace(/^\w/, (c) => c.toUpperCase());
 }

@@ -27,10 +27,13 @@ describe('PaymentsReviewComponent', () => {
     return f;
   };
   type Fix = ReturnType<typeof open>;
+  const open2 = () => { const f = TestBed.createComponent(PaymentsReviewComponent); f.detectChanges(); return f; };
   const mm = () => http.expectOne((r) => r.url.startsWith(BASE + '/ops/amount-mismatches') && r.method === 'GET');
   const un = () => http.expectOne((r) => r.url.startsWith(BASE + '/ops/unapplied'));
+  const ap = () => http.expectOne((r) => r.url.startsWith(BASE + '/ops/refund-requests') && r.method === 'GET');
   const ok = (data: unknown, total = 0) => ({ success: true, data, meta: { page: 1, limit: 20, total }, errors: [] });
-  const both = (f: Fix, cases: unknown[] = [CASE], items: unknown[] = [EXTRA]) => {
+  const both = (f: Fix, cases: unknown[] = [CASE], items: unknown[] = [EXTRA], approvals: unknown[] = []) => {
+    ap().flush(ok({ items: approvals, thresholdPaisa: 1000000 }, approvals.length));
     mm().flush(ok(cases, cases.length));
     un().flush(ok({ items, unappliedPaisa: items.length ? 500000 : 0 }, items.length));
     f.detectChanges();
@@ -53,7 +56,8 @@ describe('PaymentsReviewComponent', () => {
 
   it('a failed read is an error with a retry, never "nothing to review"', () => {
     const f = open();
-    mm().flush({}, { status: 500, statusText: 'x' }); un().flush({}, { status: 500, statusText: 'x' }); f.detectChanges();
+    ap().flush({}, { status: 500, statusText: 'x' }); mm().flush({}, { status: 500, statusText: 'x' }); un().flush({}, { status: 500, statusText: 'x' }); f.detectChanges();
+    expect(el(f, 'approvals-error')).toBeTruthy(); expect(el(f, 'approvals-empty')).toBeNull();
     expect(el(f, 'mismatches-error')).toBeTruthy(); expect(el(f, 'mismatches-empty')).toBeNull();
     expect(el(f, 'unapplied-error')).toBeTruthy(); expect(el(f, 'unapplied-empty')).toBeNull();
   });
@@ -108,5 +112,72 @@ describe('PaymentsReviewComponent', () => {
     mm().flush(ok([{ ...CASE, state: 'RESOLVED', outcome: 'ACCEPTED', note: 'Agreed', resolved_at: '2026-11-25T11:00:00Z', resolved_by_name: 'Fin A' }], 1)); f.detectChanges();
     expect(txt(el(f, 'resolution'))).toMatch(/Captured amount accepted · Fin A .* Agreed/);
     expect(el(f, 'accept')).toBeNull();
+  });
+
+  describe('A-G22 — refunds waiting for a second admin', () => {
+    const REQ = {
+      id: 'rr-1', payment_id: 'p3', payment_number: 'PAY-202612-0003', payment_amount_paisa: '2000000', refunded_paisa: '0',
+      amount_paisa: '1500000', reason: 'Moved out early', status: 'PENDING', requested_at: '2026-12-06T09:00:00Z',
+      requested_by: 'fin-a', requested_by_name: 'Fin A', payer_name: 'Ravi K', mine: false,
+    };
+
+    it('lists them with the amount and who asked; nothing pending says so', () => {
+      const f = open(); both(f, [CASE], [EXTRA], [REQ]);
+      expect(txt(el(f, 'approval-row'))).toMatch(/PAY-202612-0003 · Ravi K.*Refund ₹15,000 of ₹20,000.*Asked by Fin A/);
+      expect(txt(el(f, 'refund-approvals'))).toContain('₹10,000');
+      const g = open2(); both(g);
+      expect(el(g, 'approvals-empty')).toBeTruthy();
+    });
+
+    it('another admin approves: confirm, an optional note, one request, then every list reloads', () => {
+      const f = open(); both(f, [CASE], [EXTRA], [REQ]);
+      click(f, 'approve');
+      const btn = el(f, 'confirm') as HTMLButtonElement; btn.click(); btn.click(); f.detectChanges();
+      const req = http.expectOne(BASE + '/ops/refund-requests/rr-1/approve');
+      expect(req.request.body).toEqual({});
+      req.flush(ok({})); f.detectChanges();
+      both(f, [CASE], [EXTRA], []);
+      expect(txt(el(f, 'review-done'))).toContain('refund approved and sent');
+    });
+
+    it('rejecting needs a reason of at least 5 characters', async () => {
+      const f = open(); both(f, [CASE], [EXTRA], [REQ]);
+      click(f, 'reject');
+      expect((el(f, 'confirm') as HTMLButtonElement).disabled).toBe(true);
+      await type(f, 'Deposit covers it');
+      click(f, 'confirm');
+      const req = http.expectOne(BASE + '/ops/refund-requests/rr-1/reject');
+      expect(req.request.body).toEqual({ note: 'Deposit covers it' });
+      req.flush(ok({})); f.detectChanges();
+      both(f, [CASE], [EXTRA], []);
+      expect(txt(el(f, 'review-done'))).toContain('rejected');
+    });
+
+    it('your own request cannot be approved by you — only withdrawn', () => {
+      const f = open(); both(f, [CASE], [EXTRA], [{ ...REQ, mine: true }]);
+      expect(el(f, 'approve')).toBeNull();
+      expect(txt(el(f, 'needs-other-admin'))).toContain('Another admin must approve');
+      expect(el(f, 'withdraw')).toBeTruthy();
+      expect(txt(el(f, 'approval-row'))).toContain('Asked by you');
+    });
+
+    it('a refused approval explains itself and keeps the request', () => {
+      const f = open(); both(f, [CASE], [EXTRA], [REQ]);
+      click(f, 'approve'); click(f, 'confirm');
+      http.expectOne(BASE + '/ops/refund-requests/rr-1/approve')
+        .flush({ success: false, errors: [{ code: 'Conflict', message: 'REFUND_GATEWAY_MISMATCH' }] }, { status: 409, statusText: 'Conflict' });
+      f.detectChanges();
+      expect(el(f, 'action-error')!.textContent!.length).toBeGreaterThan(10);
+      expect(el(f, 'approval-row')).toBeTruthy();
+    });
+
+    it('an unapplied refund above the limit says it was sent for approval', async () => {
+      const f = open(); both(f);
+      click(f, 'refund'); await type(f, 'Paid twice'); click(f, 'confirm');
+      http.expectOne(BASE + '/p2/refund').flush(ok({ id: 'p2', refundApproval: { requestId: 'rr-9', status: 'PENDING', thresholdPaisa: 1000000 } }));
+      f.detectChanges();
+      both(f, [], [], []);
+      expect(txt(el(f, 'review-done'))).toMatch(/approval/i);
+    });
   });
 });

@@ -1,12 +1,12 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { AmountMismatch, PaymentsService, UnappliedList, UnappliedPayment, paise } from '../../core/data/payments.service';
+import { AmountMismatch, PaymentsService, RefundRequestList, RefundRequestRow, UnappliedList, UnappliedPayment, paise } from '../../core/data/payments.service';
 import { apiErrorMessage } from '../../core/http/api-error';
 import { IconComponent } from '../../shared/components/icon.component';
 import { InrPipe } from '../../shared/pipes/inr.pipe';
 
-type Action = { kind: 'accept' | 'close' | 'refund'; id: string };
+type Action = { kind: 'accept' | 'close' | 'refund' | 'approve' | 'reject'; id: string };
 const LIMIT = 20;
 
 /**
@@ -15,6 +15,8 @@ const LIMIT = 20;
  *  • Amount mismatches — the gateway captured something other than the order's amount.
  *    Nothing was settled; the resident can't pay again until it is resolved here.
  *  • Unapplied money — captured beyond what the invoice (or deposit) needed.
+ *  • Refunds waiting for approval (A-G22) — a refund above the approval limit is
+ *    issued only when a DIFFERENT admin approves it; the requester can withdraw it.
  *
  * Every action re-checks on the server: accepting re-reads the captured amount from
  * Razorpay, closing requires Razorpay to show the money fully refunded, and a refund
@@ -40,6 +42,86 @@ const LIMIT = 20;
       @if (done(); as d) {
         <p data-testid="review-done" class="mb-4 rounded-xl border border-success/40 bg-success-subtle p-4 text-sm text-content">{{ d }}</p>
       }
+
+      <!-- Refund approvals (A-G22) -->
+      <section class="rounded-xl border border-border bg-panel mb-5" data-testid="refund-approvals">
+        <div class="p-4 border-b border-border">
+          <h2 class="text-base font-semibold text-content">Refunds waiting for approval @if (approvals(); as a) { ({{ a.total }}) }</h2>
+          <p class="text-[13px] text-muted mt-1">
+            Refunds above @if (approvals(); as a) { {{ a.thresholdPaisa | inr: 'full' }} } @else { the approval limit } per payment need a second admin.
+            Nothing is sent until another admin approves; the person who asked can withdraw it.
+          </p>
+        </div>
+        @if (apLoading()) {
+          <p class="p-4 text-sm text-muted" data-testid="approvals-loading">Loading…</p>
+        } @else if (apError(); as e) {
+          <div class="p-6 text-center" data-testid="approvals-error">
+            <os-icon name="error" [size]="24" />
+            <p class="text-sm font-semibold text-content mt-1">Couldn’t load refund requests.</p>
+            <p class="text-sm text-muted">{{ e }}</p>
+            <button (click)="loadApprovals()" class="mt-3 h-9 px-4 rounded-lg bg-accent text-white text-sm font-semibold">Try again</button>
+          </div>
+        } @else if (approvals(); as a) {
+          @if (!a.items.length) {
+            <p class="p-4 text-sm text-muted" data-testid="approvals-empty">No refunds are waiting for approval.</p>
+          } @else {
+            <ul>
+              @for (r of a.items; track r.id) {
+                <li class="p-4 border-t border-border first:border-t-0" data-testid="approval-row">
+                  <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-3">
+                    <div class="min-w-0">
+                      <p class="text-sm text-content"><span class="font-semibold">{{ r.payment_number }}</span> · {{ r.payer_name || 'Resident' }}</p>
+                      <p class="text-sm text-content mt-1">Refund <strong class="text-danger">{{ paisa(r.amount_paisa) | inr: 'full' }}</strong> of {{ paisa(r.payment_amount_paisa) | inr: 'full' }}
+                        @if (paisa(r.refunded_paisa) > 0) { · {{ paisa(r.refunded_paisa) | inr: 'full' }} already refunded }</p>
+                      <p class="text-[13px] text-muted mt-1">Asked by {{ r.mine ? 'you' : (r.requested_by_name || 'an admin') }} · {{ r.requested_at | date: 'd MMM y, HH:mm' }}@if (r.reason) { · {{ r.reason }} }</p>
+                    </div>
+                    @if (!is('approve', r.id) && !is('reject', r.id)) {
+                      <div class="flex gap-2 shrink-0 self-start">
+                        @if (r.mine) {
+                          <span class="text-[13px] text-muted self-center" data-testid="needs-other-admin">Another admin must approve</span>
+                          <button (click)="start('reject', r.id)" data-testid="withdraw" class="h-9 px-3 rounded-lg border border-border text-[13px] text-content">Withdraw</button>
+                        } @else {
+                          <button (click)="start('approve', r.id)" data-testid="approve" class="h-9 px-3 rounded-lg bg-danger text-white text-[13px] font-semibold">Approve refund</button>
+                          <button (click)="start('reject', r.id)" data-testid="reject" class="h-9 px-3 rounded-lg border border-border text-[13px] text-content">Reject</button>
+                        }
+                      </div>
+                    }
+                  </div>
+                  @if (is('approve', r.id) || is('reject', r.id)) {
+                    <div class="mt-3 rounded-lg border p-3 space-y-2" [class]="is('approve', r.id) ? 'border-danger/40 bg-danger-subtle' : 'border-border bg-panel'" data-testid="confirm-panel">
+                      <p class="text-[13px] text-content">
+                        @if (is('approve', r.id)) {
+                          Send {{ paisa(r.amount_paisa) | inr: 'full' }} back to {{ r.payer_name || 'the resident' }}? Online payments go back through Razorpay. This can’t be undone.
+                        } @else if (r.mine) {
+                          Withdraw your refund request? Nothing is refunded.
+                        } @else {
+                          Reject this refund? Nothing is refunded, and {{ r.requested_by_name || 'the admin who asked' }} sees your reason.
+                        }
+                      </p>
+                      <input [(ngModel)]="note" maxlength="500" data-testid="note" aria-label="Note" [placeholder]="is('approve', r.id) ? 'Note (optional)' : 'Reason'"
+                        class="w-full h-9 rounded-lg border border-border bg-panel px-2 text-sm text-content" />
+                      <div class="flex gap-2">
+                        <button (click)="decide(r)" [disabled]="busy() || (is('reject', r.id) && note.trim().length < 5)" data-testid="confirm"
+                          class="h-9 px-4 rounded-lg text-white text-[13px] font-semibold disabled:opacity-60" [class]="is('approve', r.id) ? 'bg-danger' : 'bg-accent'">
+                          {{ busy() ? 'Working…' : is('approve', r.id) ? 'Approve and refund' : r.mine ? 'Withdraw' : 'Reject' }}</button>
+                        <button (click)="cancel()" [disabled]="busy()" class="h-9 px-3 rounded-lg border border-border text-[13px] text-content">Cancel</button>
+                      </div>
+                      @if (actionError(); as e) { <p class="text-sm text-danger" data-testid="action-error">{{ e }}</p> }
+                    </div>
+                  }
+                </li>
+              }
+            </ul>
+            @if (a.total > limit) {
+              <div class="flex items-center gap-2 p-3 border-t border-border text-[13px] text-muted">
+                <button (click)="apGo(-1)" [disabled]="apPage() <= 1" class="h-8 px-3 rounded-lg border border-border disabled:opacity-40">Prev</button>
+                <span>Page {{ apPage() }} / {{ pages(a.total) }}</span>
+                <button (click)="apGo(1)" [disabled]="apPage() >= pages(a.total)" class="h-8 px-3 rounded-lg border border-border disabled:opacity-40">Next</button>
+              </div>
+            }
+          }
+        }
+      </section>
 
       <!-- Amount mismatches -->
       <section class="rounded-xl border border-border bg-panel mb-5" data-testid="mismatches">
@@ -212,6 +294,11 @@ export class PaymentsReviewComponent {
   readonly unLoading = signal(true);
   readonly unError = signal<string | null>(null);
 
+  readonly approvals = signal<RefundRequestList | null>(null);
+  readonly apPage = signal(1);
+  readonly apLoading = signal(true);
+  readonly apError = signal<string | null>(null);
+
   readonly action = signal<Action | null>(null);
   readonly busy = signal(false);
   readonly actionError = signal<string | null>(null);
@@ -220,7 +307,7 @@ export class PaymentsReviewComponent {
 
   readonly paisa = paise;
 
-  constructor() { this.loadMismatches(); this.loadUnapplied(); }
+  constructor() { this.loadApprovals(); this.loadMismatches(); this.loadUnapplied(); }
 
   pages(total: number): number { return Math.max(1, Math.ceil(total / LIMIT)); }
   is(kind: Action['kind'], id: string): boolean { const a = this.action(); return a?.kind === kind && a.id === id; }
@@ -233,6 +320,28 @@ export class PaymentsReviewComponent {
   setState(s: 'REQUIRED' | 'RESOLVED'): void { this.state.set(s); this.mmPage.set(1); this.cancel(); this.loadMismatches(); }
   mmGo(d: number): void { this.mmPage.update((p) => p + d); this.loadMismatches(); }
   unGo(d: number): void { this.unPage.update((p) => p + d); this.loadUnapplied(); }
+  apGo(d: number): void { this.apPage.update((p) => p + d); this.loadApprovals(); }
+
+  loadApprovals(): void {
+    this.apLoading.set(true); this.apError.set(null);
+    this.svc.refundRequests('PENDING', this.apPage(), LIMIT).subscribe({
+      next: (r) => { this.approvals.set(r); this.apLoading.set(false); },
+      error: (e) => { this.approvals.set(null); this.apError.set(apiErrorMessage(e, 'Please try again.')); this.apLoading.set(false); },
+    });
+  }
+
+  decide(r: RefundRequestRow): void {
+    const a = this.action();
+    if (!a || (a.kind !== 'approve' && a.kind !== 'reject') || this.busy()) return;
+    this.busy.set(true); this.actionError.set(null);
+    const call = a.kind === 'approve'
+      ? this.svc.approveRefundRequest(r.id, this.note.trim() || undefined)
+      : this.svc.rejectRefundRequest(r.id, this.note.trim());
+    call.subscribe({
+      next: () => this.finish(a.kind === 'approve' ? `${r.payment_number}: refund approved and sent.` : `${r.payment_number}: refund request ${r.mine ? 'withdrawn' : 'rejected'}.`),
+      error: (e) => { this.busy.set(false); this.actionError.set(apiErrorMessage(e, a.kind === 'approve' ? 'The refund failed.' : 'It could not be rejected.')); },
+    });
+  }
 
   loadMismatches(): void {
     this.mmLoading.set(true); this.mmError.set(null);
@@ -255,7 +364,7 @@ export class PaymentsReviewComponent {
 
   resolve(c: AmountMismatch): void {
     const a = this.action();
-    if (!a || a.kind === 'refund' || this.busy()) return;
+    if (!a || (a.kind !== 'accept' && a.kind !== 'close') || this.busy()) return;
     this.busy.set(true); this.actionError.set(null);
     this.svc.resolveMismatch(c.id, a.kind, this.note.trim()).subscribe({
       next: () => this.finish(a.kind === 'accept' ? `${c.payment_number}: captured amount accepted.` : `${c.payment_number}: closed as refunded.`),
@@ -267,13 +376,17 @@ export class PaymentsReviewComponent {
     if (this.busy()) return;
     this.busy.set(true); this.actionError.set(null);
     this.svc.refundUnapplied(p.id, paise(p.unapplied_paisa), this.note.trim()).subscribe({
-      next: () => this.finish(`${p.payment_number}: refund ${p.gateway === 'RAZORPAY' ? 'sent to Razorpay' : 'recorded'}.`),
+      next: (d) => this.finish(d?.refundApproval
+        ? `${p.payment_number}: refunds above ${this.inr(d.refundApproval.thresholdPaisa)} need a second admin. Sent for approval.`
+        : `${p.payment_number}: refund ${p.gateway === 'RAZORPAY' ? 'sent to Razorpay' : 'recorded'}.`),
       error: (e) => { this.busy.set(false); this.actionError.set(apiErrorMessage(e, 'The refund failed.')); },
     });
   }
 
   private finish(text: string): void {
     this.busy.set(false); this.action.set(null); this.done.set(text);
-    this.loadMismatches(); this.loadUnapplied();
+    this.loadApprovals(); this.loadMismatches(); this.loadUnapplied();
   }
+
+  private inr(paisa: number): string { return `₹${(paisa / 100).toLocaleString('en-IN')}`; }
 }

@@ -120,6 +120,21 @@ type Tab = { id: string; label: string; status?: string };
             } @else { <p class="text-sm text-muted">No transactions.</p> }
           </div>
 
+          <!-- A-G22: refund requests waiting for / decided by a second admin -->
+          @if (d.refund_requests?.length) {
+            <div data-testid="refund-requests"><p class="text-[12px] uppercase tracking-wider text-faint mb-2">Refund approvals</p>
+              <div class="rounded-xl border border-border divide-y divide-border-subtle">
+                @for (q of d.refund_requests; track q.id) {
+                  <div class="px-4 py-2">
+                    <div class="flex justify-between"><span class="text-sm text-muted">{{ requestLabel(q.status) }} · {{ q.requested_by_name || 'Admin' }}</span><span class="text-sm text-content">{{ paisa(q.amount_paisa) | inr }}</span></div>
+                    @if (q.status === 'PENDING') { <p class="text-[12px] text-faint">Another admin approves it in Payments to review.</p> }
+                    @else if (q.decided_by_name) { <p class="text-[12px] text-faint">{{ q.decided_by_name }}@if (q.decision_note) { · {{ q.decision_note }} }</p> }
+                  </div>
+                }
+              </div>
+            </div>
+          }
+
           <!-- Refund -->
           @if (d.refunds?.length) {
             <div><p class="text-[12px] uppercase tracking-wider text-faint mb-2">Refunds</p>
@@ -206,11 +221,22 @@ export class PaymentsFeedComponent {
     this.svc.get(p.id).subscribe((d) => this.detail.set(d));
   }
 
+  requestLabel(s: string): string {
+    return ({ PENDING: 'Waiting for approval', APPROVED: 'Approved', REJECTED: 'Rejected', CANCELLED: 'Withdrawn' } as Record<string, string>)[s] ?? s;
+  }
+
   doRefund(): void {
     const d = this.detail(); if (!d || !this.refundRupees) return;
     this.acting.set(true); this.msg.set(null);
     this.svc.refund(d.id, Math.round(this.refundRupees * 100), this.refundReason || undefined).subscribe({
-      next: (updated) => { this.acting.set(false); this.err.set(false); this.msg.set('Refund processed.'); this.detail.set(updated); this.refundOpen.set(false); this.reload(); },
+      next: (updated) => {
+        this.acting.set(false); this.err.set(false);
+        // A-G22 — above the approval limit nothing is sent: a second admin approves it in "Payments to review".
+        this.msg.set(updated.refundApproval
+          ? `Refunds above ₹${(updated.refundApproval.thresholdPaisa / 100).toLocaleString('en-IN')} need a second admin. Sent for approval in Payments to review.`
+          : 'Refund processed.');
+        this.detail.set(updated); this.refundOpen.set(false); this.reload();
+      },
       error: (e) => { this.acting.set(false); this.err.set(true); this.msg.set(apiErrorMessage(e, 'Refund failed.')); },
     });
   }

@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { UsersService, ApiUser, userDisplayName } from '../../core/data/users.service';
+import { apiErrorMessage } from '../../core/http/api-error';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
 import { MetricCardComponent } from '../../shared/components/metric-card.component';
 import { EntityAvatarComponent } from '../../shared/components/entity-avatar.component';
@@ -92,14 +93,14 @@ export class UsersAdminComponent {
   changeRole(u: ApiUser, role: string): void {
     this.svc.setRole(u.id, role).subscribe({
       next: () => { u.role = role; this.msg.set(`${this.name(u)} role updated to ${role}.`); },
-      error: () => this.msg.set('Could not update role (API unavailable).'),
+      error: (e) => this.msg.set(apiErrorMessage(e, 'Could not update role.')),
     });
   }
   toggleStatus(u: ApiUser): void {
     const next = u.status === 'SUSPENDED' ? 'ACTIVE' : 'SUSPENDED';
     this.svc.setStatus(u.id, next).subscribe({
       next: () => { u.status = next; this.msg.set(`${this.name(u)} ${next.toLowerCase()}.`); },
-      error: () => this.msg.set('Could not update status (API unavailable).'),
+      error: (e) => this.msg.set(apiErrorMessage(e, 'Could not update status.')),
     });
   }
 }

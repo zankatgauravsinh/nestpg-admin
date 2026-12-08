@@ -214,7 +214,21 @@ describe('DepositDisputeDetailComponent', () => {
       http.expectNone(api('/admin/deposit-disputes/d-1/execute-effect'));
       expect(el(f, 'banner')!.textContent).toMatch(/has NOT been applied yet/);
       expect(el(f, 'effect-state')!.textContent).toMatch(/Recorded — not applied/);
-      expect(el(f, 'execute-start')).toBeTruthy();
+      // A-G22 — the admin who resolved it does not apply it; a second admin does.
+      expect(el(f, 'execute-start')).toBeNull();
+      expect(el(f, 'execute-other-admin')!.textContent).toMatch(/another admin applies its outcome/);
+    });
+
+    it('A-G22: a case resolved by someone else can be applied by me', () => {
+      const other = setup(SUPER_OR_FINANCE, detail({ status: 'RESOLVED', finding: 'UPHELD', effect: 'SETTLEMENT_SUPERSEDED', resolutionReason: 'r', resolutionVersion: 'dispute-resolution-v1', resolvedBy: 'fin-2', resolvedAt: '2026-10-09T10:00:00.000Z', effectExecuted: false }));
+      expect(el(other, 'execute-start')).toBeTruthy();
+      expect(el(other, 'execute-other-admin')).toBeNull();
+    });
+
+    it('A-G22: a NONE outcome moves no money, so the admin who resolved it may mark it applied', () => {
+      const mine = setup(SUPER_OR_FINANCE, detail({ status: 'RESOLVED', finding: 'DISMISSED', effect: 'NONE', resolutionReason: 'r', resolutionVersion: null, resolvedBy: 'admin-me', resolvedAt: '2026-10-09T10:00:00.000Z', effectExecuted: false }));
+      expect(el(mine, 'execute-start')).toBeTruthy();
+      expect(el(mine, 'execute-other-admin')).toBeNull();
     });
 
     it('a non-derivable whole-settlement case cannot pick SETTLEMENT_SUPERSEDED; a non-UPHELD finding disables every non-NONE effect', async () => {

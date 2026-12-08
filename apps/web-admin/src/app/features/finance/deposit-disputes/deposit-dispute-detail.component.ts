@@ -212,13 +212,14 @@ type Panel = null | 'withdraw' | 'resolve' | 'resolve-confirm' | 'execute' | 're
         }
 
         <!-- 10. Actions -->
-        @if (canWithdraw() || canResolve() || canExecute() || canReconsider()) {
+        @if (canWithdraw() || canResolve() || canExecute() || awaitingOtherAdmin() || canReconsider()) {
           <section class="rounded-xl border border-border bg-panel p-4 space-y-3" data-testid="actions" aria-labelledby="sec-actions">
             <h2 id="sec-actions" class="text-sm font-semibold text-content">Actions</h2>
             @if (panel() === null) {
               <div class="flex flex-wrap gap-2">
                 @if (canResolve()) { <button type="button" (click)="startResolve()" data-testid="resolve-start" class="h-9 px-4 rounded-lg bg-accent text-white text-[13px] font-semibold">Resolve</button> }
                 @if (canExecute()) { <button type="button" (click)="openPanel('execute')" data-testid="execute-start" class="h-9 px-4 rounded-lg bg-warning text-white text-[13px] font-semibold">Apply outcome</button> }
+                @if (awaitingOtherAdmin()) { <p class="text-[13px] text-muted self-center" data-testid="execute-other-admin">You resolved this case, so another admin applies its outcome.</p> }
                 @if (canWithdraw()) { <button type="button" (click)="openPanel('withdraw')" data-testid="withdraw-start" class="h-9 px-4 rounded-lg border border-danger text-danger text-[13px] font-medium">Withdraw case</button> }
                 @if (canReconsider()) { <button type="button" (click)="openPanel('reconsider')" data-testid="reconsider-start" class="h-9 px-4 rounded-lg border border-border text-content text-[13px] font-medium">Open reconsideration</button> }
               </div>
@@ -377,9 +378,19 @@ export class DepositDisputeDetailComponent {
     return c.openedBy === this.session.user()?.id || this.can('DEPOSIT_DISPUTE_RESOLUTION');
   });
   readonly canResolve = computed(() => this.d()?.status === 'OPEN' && this.can('DEPOSIT_DISPUTE_RESOLUTION'));
+  /** A-G22 — the admin who resolved the case may not also apply its outcome. */
+  readonly resolvedByMe = computed(() => {
+    const c = this.d();
+    return !!c && c.effect !== 'NONE' && !!c.resolvedBy && c.resolvedBy === this.session.user()?.id;
+  });
   readonly canExecute = computed(() => {
     const c = this.d();
-    return !!c && c.status === 'RESOLVED' && c.effectExecuted === false && this.can('DEPOSIT_DISPUTE_RESOLUTION');
+    return !!c && c.status === 'RESOLVED' && c.effectExecuted === false && this.can('DEPOSIT_DISPUTE_RESOLUTION') && !this.resolvedByMe();
+  });
+  /** Shown instead of "Apply outcome" to the resolver: someone else applies it. */
+  readonly awaitingOtherAdmin = computed(() => {
+    const c = this.d();
+    return !!c && c.status === 'RESOLVED' && c.effectExecuted === false && this.can('DEPOSIT_DISPUTE_RESOLUTION') && this.resolvedByMe();
   });
   readonly canReconsider = computed(() => {
     const c = this.d();
