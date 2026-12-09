@@ -10,10 +10,10 @@ const SUPER: Capability[] = ['PROPERTY_OPERATIONS', 'PROPERTY_REVIEW_VIEW', 'PRO
   'PROPERTY_ADMINISTRATION_VIEW', 'OWNER_ADMINISTRATION', 'OWNER_MANAGEMENT',
   'USER_OPERATIONS', 'KYC_OPERATIONS', 'BOOKING_OPERATIONS', 'FINANCIAL_OPERATIONS',
   'ROLE_ADMINISTRATION', 'SYSTEM_ADMINISTRATION', 'OPERATIONAL_READ', 'COMMUNITY_OPERATIONS',
-  'LAUNCH_SUBSCRIBERS', 'MARKETING_CAMPAIGNS'];
+  'LAUNCH_SUBSCRIBERS', 'MARKETING_CAMPAIGNS', 'PAYOUT_SETTINGS_ADMINISTRATION'];
 // A4: OPS keeps everything except role administration AND owner administration
 // (and the launch sign-up list, which is SUPER_ADMIN's alone).
-const OPS: Capability[] = SUPER.filter((c) => c !== 'ROLE_ADMINISTRATION' && c !== 'OWNER_ADMINISTRATION' && c !== 'LAUNCH_SUBSCRIBERS');
+const OPS: Capability[] = SUPER.filter((c) => c !== 'ROLE_ADMINISTRATION' && c !== 'OWNER_ADMINISTRATION' && c !== 'LAUNCH_SUBSCRIBERS' && c !== 'PAYOUT_SETTINGS_ADMINISTRATION');
 const FINANCE: Capability[] = ['PROPERTY_REVIEW_VIEW', 'PROPERTY_ADMINISTRATION_VIEW',
   'FINANCIAL_OPERATIONS', 'OPERATIONAL_READ'];
 
@@ -162,6 +162,14 @@ describe('capability authorization', () => {
     it('only SUPER_ADMIN sees Launch subscribers', () => {
       expect(visibleFor(SUPER)).toContain('launch-subscribers');
       for (const caps of [OPS, FINANCE]) expect(visibleFor(caps)).not.toContain('launch-subscribers');
+    });
+
+    it('Owner payouts + Payout verification follow the endpoints (FINANCIAL_OPERATIONS): all three admin roles', () => {
+      for (const caps of [SUPER, OPS, FINANCE]) {
+        expect(visibleFor(caps)).toContain('owner-payouts');
+        expect(visibleFor(caps)).toContain('payout-verification');
+      }
+      expect(visibleFor(['OPERATIONAL_READ'])).not.toContain('owner-payouts');
     });
 
     it('every capability a nav item requires is a real capability name', () => {

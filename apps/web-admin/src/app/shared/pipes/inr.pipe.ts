@@ -6,11 +6,15 @@ import { Pipe, PipeTransform } from '@angular/core';
  */
 @Pipe({ name: 'inr', standalone: true })
 export class InrPipe implements PipeTransform {
-  transform(paise: number | null | undefined, mode: 'compact' | 'full' = 'compact'): string {
+  /** `exact` keeps paise (₹7,504.76) — for ledgers and payout splits, where rounding would hide real money. */
+  transform(paise: number | null | undefined, mode: 'compact' | 'full' | 'exact' = 'compact'): string {
     if (paise == null) return '—';
     // A negative amount (e.g. a refund line on an invoice) reads "−₹1,000", not "₹-1,000".
     if (paise < 0) return '−' + this.transform(-paise, mode);
     const rupees = paise / 100;
+    if (mode === 'exact') {
+      return '₹' + rupees.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
     if (mode === 'full') {
       return '₹' + rupees.toLocaleString('en-IN', { maximumFractionDigits: 0 });
     }

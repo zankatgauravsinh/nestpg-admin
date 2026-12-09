@@ -12,6 +12,13 @@ export function apiErrorMessage(e: unknown, fallback = 'Something went wrong. Pl
 function humanize(code: string): string {
   const map: Record<string, string> = {
     INVALID_CREDENTIALS: 'Incorrect phone or password.',
+    PAYOUT_PROFILE_VERIFIER_MUST_DIFFER: 'The person who entered these payout details can’t verify them. Ask another admin.',
+    PAYOUT_PROFILE_NOT_SUBMITTED: 'These payout details were already decided. Refresh the list.',
+    PAYOUT_PROFILE_NOT_FOUND: 'This owner hasn’t entered payout details.',
+    EFFECTIVE_FROM_IN_PAST: 'A rate can’t start in the past. Leave the date blank to start now.',
+    NO_COMMISSION_ON_DEPOSITS: 'Deposits never carry commission.',
+    FEE_RULE_SCOPE_AMBIGUOUS: 'Choose a property or an owner, not both.',
+    GST_CLASSIFICATION_REQUIRED: 'Choose a GST type.',
     USER_NOT_GATE_STAFF: 'This account doesn’t have the Caretaker or Security role. Give it that role first.',
     STAFF_USER_NOT_FOUND: 'No account uses this phone number.',
     STAFF_ACCOUNT_NOT_ACTIVE: 'This account is suspended or deleted.',

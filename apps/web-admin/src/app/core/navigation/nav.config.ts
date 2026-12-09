@@ -38,6 +38,8 @@ export const NAV_CONFIG: NavItem[] = [
   { id: 'payments-review', label: 'Payments to review', icon: 'rule', route: '/finance/payments-review', capabilities: ['FINANCIAL_OPERATIONS'] },
   { id: 'invoices', label: 'Invoices', icon: 'receipt_long', route: '/finance/invoices' },
   { id: 'rent-invoices', label: 'Monthly rent', icon: 'event_repeat', route: '/finance/rent-invoices', capabilities: ['FINANCIAL_OPERATIONS'] },
+  { id: 'owner-payouts', label: 'Owner payouts', icon: 'account_balance', route: '/finance/owner-payouts', capabilities: ['FINANCIAL_OPERATIONS'] },
+  { id: 'payout-verification', label: 'Payout verification', icon: 'how_to_reg', route: '/finance/payout-verification', capabilities: ['FINANCIAL_OPERATIONS'] },
   { id: 'collections', label: 'Collections', icon: 'request_quote', route: '/finance/collections', badge: 8 },
   { id: 'deposit-disputes', label: 'Deposit disputes', icon: 'gavel', route: '/finance/deposit-disputes', capabilities: ['OPERATIONAL_READ'] },
 

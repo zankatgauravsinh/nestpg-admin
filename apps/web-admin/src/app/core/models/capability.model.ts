@@ -33,7 +33,10 @@ export type Capability =
   // zurapo.com launch page "Notify me" sign-ups (V3_049) — SUPER_ADMIN only.
   | 'LAUNCH_SUBSCRIBERS'
   // Marketing e-mail campaigns (V3_054) — SUPER + OPS; counts only, never contact details.
-  | 'MARKETING_CAMPAIGNS';
+  | 'MARKETING_CAMPAIGNS'
+  // Owner payouts (V3_060) — commission and tax rates: SUPER_ADMIN only. Finance
+  // reads them, and runs the payout views, through FINANCIAL_OPERATIONS.
+  | 'PAYOUT_SETTINGS_ADMINISTRATION';
 
 /** The three Admin console roles, for display and for the staff role picker. */
 export const ADMIN_ROLE_LABELS: Record<string, string> = {
