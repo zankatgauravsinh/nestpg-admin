@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiService } from '../api/api.service';
 import { ApiResponse } from '../api/api.types';
+import { environment } from '../../../environments/environment';
 
 /**
  * Owner payouts Phase 1 (backend `libs/payouts`, V3_060). SHADOW mode: the ledger
@@ -65,9 +66,26 @@ export interface PayoutSettings { feeRules: FeeRule[]; taxSettings: TaxSetting[]
 export interface LedgerPassResult {
   discovered: number; captured: number; depositsCaptured: number; refunds: number; refundFailures: number;
   reclassified: number; forfeitures: number; releaseUpdates: number; held: number;
+  taxDocuments?: { supplyDocs: number; creditNotes: number; commissionDocs: number; skipped: number };
 }
 
 export interface SettlementQuery { status?: string; propertyId?: string; ownerId?: string; page?: number; limit?: number }
+
+/** Phase 2 (V3_061): marketplace tax documents. SPECIMEN = drafts for the CA, Admin-only. */
+export type TaxDocType = 'TAX_INVOICE' | 'BILL_OF_SUPPLY' | 'CREDIT_NOTE' | 'COMMISSION_INVOICE' | 'COMMISSION_CREDIT_NOTE';
+export type TaxDocMode = 'SPECIMEN' | 'ISSUED';
+export interface TaxDocument {
+  id: string; docType: TaxDocType; mode: TaxDocMode; number: string; issuerType: 'OWNER' | 'ZURAPO'; ownerId: string; ownerName: string | null;
+  recipientType: 'RESIDENT' | 'OWNER'; recipientName: string | null; supplierName: string | null; propertyId: string | null;
+  propertyName: string | null; paymentId: string | null; paymentNumber: string | null; originalNumber: string | null;
+  periodMonth: string | null; issueDate: string; supplyDate: string | null; placeOfSupply: string | null; gstLiableParty: string | null;
+  taxablePaisa: number; cgstPaisa: number; sgstPaisa: number; igstPaisa: number; totalPaisa: number;
+}
+export interface TaxDocumentStatus {
+  requestedMode: 'OFF' | 'SPECIMEN' | 'LIVE'; effectiveMode: TaxDocMode | null; liveBlockers: string[];
+  issuer: { legalName: string | null; gstin: string | null; stateCode: string | null; address: string | null };
+  counts: { mode: TaxDocMode; docType: TaxDocType; count: number }[];
+}
 
 @Injectable({ providedIn: 'root' })
 export class PayoutsService {
@@ -110,4 +128,12 @@ export class PayoutsService {
   addTaxSetting(body: { code: string; rateBps: number; effectiveFrom?: string; caConfirmed?: boolean; note?: string }): Observable<unknown> {
     return this.api.post('/admin/payouts/settings/tax-settings', body);
   }
+
+  taxDocumentStatus(): Observable<TaxDocumentStatus> { return this.api.get<TaxDocumentStatus>('/admin/payouts/tax-documents/status'); }
+  taxDocuments(q: { ownerId?: string; docType?: string; mode?: string; page?: number; limit?: number }): Observable<ApiResponse<TaxDocument[]>> {
+    const params: Record<string, string | number> = {};
+    for (const [k, v] of Object.entries(q)) if (v !== undefined && v !== '') params[k] = v as string | number;
+    return this.api.getPaged<TaxDocument[]>('/admin/payouts/tax-documents', params);
+  }
+  taxDocumentPdfUrl(id: string): string { return `${environment.apiBase}/admin/payouts/tax-documents/${id}/pdf`; }
 }

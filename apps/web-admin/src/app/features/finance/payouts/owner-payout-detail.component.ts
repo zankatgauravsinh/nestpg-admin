@@ -21,6 +21,8 @@ import { ACCOUNT, BLOCKER, CATEGORY, EVENT_TYPE, PROFILE_STATUS, SETTLEMENT_STAT
       <header class="mt-2 mb-4">
         <p class="text-[11px] font-semibold tracking-wider text-accent uppercase">Owner payouts</p>
         <h1 class="text-2xl font-bold text-content" data-testid="owner-title">{{ profile()?.legalName || 'Owner' }}</h1>
+        <a routerLink="/finance/tax-documents" [queryParams]="{ ownerId: ownerId() }" data-testid="owner-tax-documents"
+           class="mt-1 inline-block text-[13px] text-accent font-medium">Tax documents for this owner →</a>
       </header>
 
       <section class="rounded-xl border border-border bg-panel p-4 mb-4" data-testid="owner-profile">

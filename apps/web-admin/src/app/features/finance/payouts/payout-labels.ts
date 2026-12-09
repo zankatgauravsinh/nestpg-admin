@@ -109,3 +109,16 @@ export const ACCOUNT: Record<string, string> = {
 
 export const label = (map: Record<string, string>, code: string | null | undefined): string => (code ? map[code] ?? code : '—');
 export const pct = (bps: number | null | undefined): string => (bps == null ? '—' : `${(bps / 100).toLocaleString('en-IN', { maximumFractionDigits: 2 })} %`);
+
+export const TAX_DOC_TYPE: Record<string, string> = {
+  TAX_INVOICE: 'Tax invoice', BILL_OF_SUPPLY: 'Bill of supply', CREDIT_NOTE: 'Credit note',
+  COMMISSION_INVOICE: 'Commission invoice', COMMISSION_CREDIT_NOTE: 'Commission credit note',
+};
+export const LIVE_BLOCKER: Record<string, string> = {
+  ZURAPO_LEGAL_NAME_MISSING: 'Zurapo’s legal name is not set',
+  ZURAPO_GSTIN_MISSING: 'Zurapo’s GSTIN is not set',
+  ZURAPO_ADDRESS_MISSING: 'Zurapo’s registered address is not set',
+  ZURAPO_STATE_MISSING: 'Zurapo’s state of registration is not set',
+  TAX_RATES_NOT_CA_CONFIRMED: 'Commission GST / TCS / TDS rates are not CA-confirmed',
+  GST_RULES_NOT_CA_CONFIRMED: 'GST treatment rules are not CA-confirmed',
+};

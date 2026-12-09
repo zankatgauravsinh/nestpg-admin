@@ -42,6 +42,7 @@ const PAGE = 25;
         </div>
         <div class="flex items-center gap-2">
           <a routerLink="/finance/payout-verification" class="h-9 px-3 inline-flex items-center rounded-lg border border-border bg-panel text-[13px] text-content">Verification</a>
+          <a routerLink="/finance/tax-documents" data-testid="link-tax-documents" class="h-9 px-3 inline-flex items-center rounded-lg border border-border bg-panel text-[13px] text-content">Tax documents</a>
           <a routerLink="/finance/payout-settings" class="h-9 px-3 inline-flex items-center rounded-lg border border-border bg-panel text-[13px] text-content">Rates</a>
           <button (click)="runPass()" [disabled]="running()" data-testid="run-ledger"
                   class="h-9 px-4 rounded-lg bg-accent text-white text-[13px] font-semibold disabled:opacity-60">
@@ -64,6 +65,9 @@ const PAGE = 25;
           Updated: {{ r.discovered }} new payment{{ r.discovered === 1 ? '' : 's' }}, {{ r.captured }} split, {{ r.refunds }} refund{{ r.refunds === 1 ? '' : 's' }},
           {{ r.reclassified }} cancellation{{ r.reclassified === 1 ? '' : 's' }}, {{ r.releaseUpdates }} release change{{ r.releaseUpdates === 1 ? '' : 's' }};
           {{ r.held }} still waiting for setup.
+          @if (r.taxDocuments; as t) {
+            Tax documents: {{ t.supplyDocs }} invoice{{ t.supplyDocs === 1 ? '' : 's' }}, {{ t.creditNotes }} credit note{{ t.creditNotes === 1 ? '' : 's' }}, {{ t.commissionDocs }} commission.
+          }
         </p>
       }
       @if (runError(); as e) { <p class="mb-3 text-sm text-danger" data-testid="run-error">{{ e }}</p> }

@@ -6,6 +6,7 @@ import { provideRouter } from '@angular/router';
 import { OwnerPayoutsComponent } from './owner-payouts.component';
 import { PayoutVerificationComponent } from './payout-verification.component';
 import { PayoutSettingsComponent } from './payout-settings.component';
+import { TaxDocumentsComponent } from './tax-documents.component';
 import { SessionStore } from '../../../core/auth/session.store';
 import { CurrentUser } from '../../../core/models/role.model';
 import { Capability } from '../../../core/models/capability.model';
@@ -225,6 +226,85 @@ describe('Owner payouts (Admin)', () => {
       http.expectOne(API + '/admin/payouts/settings').flush(ok(SETTINGS));
       f.detectChanges();
       expect(norm(el(f, 'save-done')?.textContent)).toContain('5.5 %');
+    });
+  });
+
+  describe('TaxDocumentsComponent', () => {
+    const DOC = {
+      id: 'd-1', docType: 'TAX_INVOICE', mode: 'SPECIMEN', number: 'SZP/2627/000001', issuerType: 'OWNER', ownerId: 'o-1', ownerName: 'Kunal Modi',
+      recipientType: 'RESIDENT', recipientName: 'Harsh Dave', supplierName: 'Kunal Modi', propertyId: 'pr-1', propertyName: 'Maple Nivas',
+      paymentId: 'p-1', paymentNumber: 'PAY-202612-0190', originalNumber: null, periodMonth: null, issueDate: '2026-12-10', supplyDate: '2026-12-10',
+      placeOfSupply: '24', gstLiableParty: 'OWNER', taxablePaisa: 761905, cgstPaisa: 19047, sgstPaisa: 19048, igstPaisa: 0, totalPaisa: 800000,
+    };
+    const STATUS = {
+      requestedMode: 'SPECIMEN', effectiveMode: 'SPECIMEN', liveBlockers: ['ZURAPO_GSTIN_MISSING', 'TAX_RATES_NOT_CA_CONFIRMED'],
+      issuer: { legalName: null, gstin: null, stateCode: null, address: null }, counts: [],
+    };
+
+    it('says these are specimens and what blocks going live; lists documents with exact amounts', () => {
+      const f = setup(TaxDocumentsComponent);
+      http.expectOne(API + '/admin/payouts/tax-documents/status').flush(ok(STATUS));
+      http.expectOne((r) => r.url === API + '/admin/payouts/tax-documents').flush(ok([DOC, {
+        ...DOC, id: 'd-2', docType: 'COMMISSION_INVOICE', number: 'SZC/2627/000001', issuerType: 'ZURAPO', supplierName: 'Zurapo',
+        recipientName: 'Kunal Modi', periodMonth: '2026-11', paymentNumber: null, propertyName: null, gstLiableParty: null,
+        taxablePaisa: 38095, cgstPaisa: 0, sgstPaisa: 0, igstPaisa: 6857, totalPaisa: 44952,
+      }], { page: 1, limit: 25, total: 2, totalPages: 1 }));
+      f.detectChanges();
+      expect(norm(el(f, 'mode-banner')?.textContent)).toContain('Specimens only');
+      expect(norm(el(f, 'live-blockers')?.textContent)).toContain('Zurapo’s GSTIN is not set');
+      expect(norm(el(f, 'live-blockers')?.textContent)).toContain('not CA-confirmed');
+      const row = norm(el(f, 'doc-d-1')?.textContent);
+      expect(row).toContain('SZP/2627/000001');
+      expect(row).toContain('Kunal Modi → Harsh Dave');
+      expect(row).toContain('380.95');
+      expect(row).toContain('CGST + SGST');
+      expect(row).toContain('8,000.00');
+      expect(norm(el(f, 'doc-d-2')?.textContent)).toContain('Commission 2026-11');
+      expect(norm(el(f, 'doc-d-2')?.textContent)).toContain('IGST');
+      expect(norm(el(f, 'docs-total')?.textContent)).toBe('2 documents');
+    });
+
+    it('a type filter asks the server again from page 1', () => {
+      const f = setup(TaxDocumentsComponent);
+      http.expectOne(API + '/admin/payouts/tax-documents/status').flush(ok(STATUS));
+      http.expectOne((r) => r.url === API + '/admin/payouts/tax-documents').flush(ok([DOC], { page: 1, limit: 25, total: 1, totalPages: 1 }));
+      f.detectChanges();
+      el(f, 'filter-CREDIT_NOTE')!.click();
+      const req = http.expectOne((r) => r.url === API + '/admin/payouts/tax-documents');
+      expect(req.request.params.get('docType')).toBe('CREDIT_NOTE');
+      expect(req.request.params.get('page')).toBe('1');
+      req.flush(ok([], { page: 1, limit: 25, total: 0, totalPages: 0 }));
+      f.detectChanges();
+      expect(el(f, 'docs-empty')).toBeTruthy();
+    });
+
+    it('a failed read is an error with retry, not "no documents"', () => {
+      const f = setup(TaxDocumentsComponent);
+      http.expectOne(API + '/admin/payouts/tax-documents/status').flush(ok(STATUS));
+      http.expectOne((r) => r.url === API + '/admin/payouts/tax-documents').flush({ success: false, errors: [{ code: 'X', message: 'boom' }] }, { status: 500, statusText: 'err' });
+      f.detectChanges();
+      expect(el(f, 'docs-error')).toBeTruthy();
+      expect(el(f, 'docs-empty')).toBeNull();
+    });
+
+    it('LIVE that is refused says so', () => {
+      const f = setup(TaxDocumentsComponent);
+      http.expectOne(API + '/admin/payouts/tax-documents/status').flush(ok({ ...STATUS, requestedMode: 'LIVE', effectiveMode: null }));
+      http.expectOne((r) => r.url === API + '/admin/payouts/tax-documents').flush(ok([], { page: 1, limit: 25, total: 0, totalPages: 0 }));
+      f.detectChanges();
+      expect(norm(el(f, 'mode-banner')?.textContent)).toContain('Live is switched on but refused');
+    });
+
+    it('opens the PDF from the server', () => {
+      const f = setup(TaxDocumentsComponent);
+      http.expectOne(API + '/admin/payouts/tax-documents/status').flush(ok(STATUS));
+      http.expectOne((r) => r.url === API + '/admin/payouts/tax-documents').flush(ok([DOC], { page: 1, limit: 25, total: 1, totalPages: 1 }));
+      f.detectChanges();
+      const open = vi.spyOn(window, 'open').mockReturnValue(null);
+      el(f, 'pdf-d-1')!.click();
+      http.expectOne(API + '/admin/payouts/tax-documents/d-1/pdf').flush(new Blob(['%PDF'], { type: 'application/pdf' }));
+      expect(open).toHaveBeenCalled();
+      open.mockRestore();
     });
   });
 });
