@@ -37,6 +37,11 @@ export const BLOCKER: Record<string, string> = {
   NOT_YET_DUE: 'Not yet due',
   REFUND_EXCEEDS_CAPTURE: 'Refunds exceed the payment',
   REFUND_AFTER_CANCELLATION_RECLASS: 'Refund after the cancellation was settled',
+  LINKED_ACCOUNT_MISSING: 'Owner has no Razorpay linked account yet',
+  LINKED_ACCOUNT_NOT_ACTIVE: 'Razorpay linked account not active',
+  TRANSFER_FAILED: 'Transfer failed — Finance must retry',
+  TRANSFER_REVERSED_OUTSIDE_ZURAPO: 'Transfer reversed outside Zurapo',
+  TRANSFER_RELEASED_OUTSIDE_ZURAPO: 'Transfer released outside Zurapo',
 };
 
 export const RELEASE_RULE: Record<string, string> = {
@@ -91,12 +96,18 @@ export const EXCEPTION_TYPE: Record<string, string> = {
   SETTLEMENT_GROSS_MISMATCH: 'Settlement amount differs from the payment',
   REFUND_NOT_IN_LEDGER: 'Refund not yet in the ledger (over 1 hour)',
   REFUNDED_TOTAL_MISMATCH: 'Refunded total differs from the refunds',
+  TRANSFER_FAILED: 'A transfer to an owner failed',
+  REVERSAL_REFUSED_OWNER_OWES: 'Refund could not be pulled back — the owner owes it',
+  LINKED_ACCOUNT_NEEDS_ACTION: 'Owner’s Razorpay account needs action',
+  TRANSFER_STUCK_IN_FLIGHT: 'Transfer or reversal unconfirmed (over 1 hour)',
 };
 
 export const EVENT_TYPE: Record<string, string> = {
   CAPTURE: 'Payment split', DEPOSIT_CAPTURE: 'Deposit received', REFUND: 'Refund', DEPOSIT_REFUND: 'Deposit refund',
   REFUND_FAILED: 'Refund failed (reversed)', DEPOSIT_REFUND_FAILED: 'Deposit refund failed (reversed)',
   CANCELLATION_RECLASS: 'Cancellation charge', DEPOSIT_FORFEITURE: 'Deposit deduction to owner',
+  TRANSFER_CREATED: 'Transferred (on hold)', TRANSFER_RELEASED: 'Hold lifted', TRANSFER_SETTLED: 'Paid to owner’s bank',
+  TRANSFER_REVERSED: 'Transfer pulled back', TRANSFER_FAILED: 'Transfer failed',
 };
 
 export const ACCOUNT: Record<string, string> = {
@@ -122,3 +133,27 @@ export const LIVE_BLOCKER: Record<string, string> = {
   TAX_RATES_NOT_CA_CONFIRMED: 'Commission GST / TCS / TDS rates are not CA-confirmed',
   GST_RULES_NOT_CA_CONFIRMED: 'GST treatment rules are not CA-confirmed',
 };
+
+/** Phase 3 — the payout rail (Razorpay Route). */
+export const RAIL_MODE: Record<string, string> = {
+  OFF: 'Record only', STUB: 'Test rail (local Razorpay stand-in)', TEST: 'Razorpay test mode', LIVE: 'Live transfers',
+};
+export const RAIL_BLOCKER: Record<string, string> = {
+  STUB_PRELOAD_NOT_ACTIVE: 'The local Razorpay stand-in is not active in this API',
+  STUB_KEY_REQUIRED: 'The test rail needs the stand-in’s key',
+  RAIL_MODE_NOT_ENABLED_IN_THIS_BUILD: 'This build cannot make real transfers',
+  RAZORPAY_ROUTE_NOT_APPROVED: 'Razorpay has not approved Route for Zurapo',
+  CA_NOT_SIGNED_OFF: 'The CA has not signed off the tax rates',
+  RAIL_CUTOVER_NOT_SET: 'No start date for transfers is set',
+  UNKNOWN_MODE: 'Unknown rail setting',
+};
+export const LINKED_ACCOUNT_STATUS: Record<string, string> = {
+  PENDING_CREATE: 'Being created', CREATE_UNCERTAIN: 'Creation unconfirmed — check Razorpay', CREATED: 'Created, setting up',
+  UNDER_REVIEW: 'Under Razorpay review', NEEDS_CLARIFICATION: 'Razorpay needs more information', ACTIVE: 'Active',
+  SUSPENDED: 'Suspended by Razorpay', REJECTED: 'Rejected by Razorpay', ACTION_REQUIRED: 'Needs Finance action', MISSING: 'Not created yet',
+};
+export const TRANSFER_STATUS: Record<string, string> = {
+  PENDING_CREATE: 'Being made', ON_HOLD: 'On hold', RELEASED: 'Released — waiting for pay-out', SETTLED: 'Paid to bank', FAILED: 'Failed',
+};
+export const REVERSAL_PHASE: Record<string, string> = { ON_HOLD: 'from the held transfer', RELEASED: 'before pay-out', SETTLED: 'after pay-out' };
+export const REVERSAL_STATUS: Record<string, string> = { PENDING: 'Pending', DONE: 'Pulled back', FAILED: 'Refused — owner owes it' };

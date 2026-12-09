@@ -29,7 +29,8 @@ export interface OwnerSettlement {
   tcsPaisa: number | null; tdsPaisa: number | null; operatorGstPaisa: number | null; ownerNetPaisa: number | null;
   ownerBalancePaisa: number; refundedGrossPaisa: number; recoverablePaisa: number;
   status: SettlementStatus; blockers: string[]; releaseRule: string | null; eligibleAt: string | null;
-  transfer: { gatewayTransferId: string | null };
+  /** Phase 3: where the owner's money is at the gateway (all zero while the rail is off). */
+  transfer: { gatewayTransferId: string | null; heldPaisa?: number; releasedPaisa?: number; settledPaisa?: number; failed?: boolean };
 }
 
 export interface LedgerJournal {
@@ -67,6 +68,35 @@ export interface LedgerPassResult {
   discovered: number; captured: number; depositsCaptured: number; refunds: number; refundFailures: number;
   reclassified: number; forfeitures: number; releaseUpdates: number; held: number;
   taxDocuments?: { supplyDocs: number; creditNotes: number; commissionDocs: number; skipped: number };
+  rail?: RailPassResult;
+}
+
+/**
+ * Phase 3 (V3_062): the payout rail = Razorpay Route. OFF = record only (Phases 1–2).
+ * STUB = the local Razorpay stand-in of the test stack. TEST / LIVE are refused by this
+ * build (Razorpay approval + CA sign-off first).
+ */
+export type RailMode = 'OFF' | 'STUB' | 'TEST' | 'LIVE';
+export interface RailPassResult {
+  mode: RailMode; busy?: boolean; accountsCreated: number; accountsSynced: number; accountsActivated: number; accountsNeedingAction: number;
+  transfersCreated: number; transfersFailed: number; reversals: number; reversalsFailed: number; released: number; settled: number; reconciliation: number;
+}
+export interface RailOverview {
+  requestedMode: string; effectiveMode: RailMode; blockers: string[]; cutoverAt: string | null;
+  linkedAccounts: Record<string, number>; transfers: Record<string, number>;
+  heldPaisa: number; releasedPaisa: number; settledPaisa: number; failedReversalPaisa: number;
+}
+export type LinkedAccountStatus =
+  | 'PENDING_CREATE' | 'CREATE_UNCERTAIN' | 'CREATED' | 'UNDER_REVIEW' | 'NEEDS_CLARIFICATION' | 'ACTIVE' | 'SUSPENDED' | 'REJECTED' | 'ACTION_REQUIRED';
+export interface LinkedAccount {
+  id: string; ownerId: string; railMode: RailMode; rail: string; referenceId: string; accountId: string | null; status: LinkedAccountStatus;
+  bankLast4: string | null; requirements: unknown[]; lastError: string | null; activatedAt: string | null; checkedAt: string | null; updatedAt: string;
+}
+export interface OwnerTransferReversal { id: string; amountPaisa: number; phase: 'ON_HOLD' | 'RELEASED' | 'SETTLED'; status: 'PENDING' | 'DONE' | 'FAILED'; gatewayReversalId: string | null; error: string | null; createdAt: string }
+export interface OwnerTransfer {
+  id: string; status: 'PENDING_CREATE' | 'ON_HOLD' | 'RELEASED' | 'SETTLED' | 'FAILED'; railMode: RailMode; gatewayTransferId: string | null;
+  amountPaisa: number; reversedPaisa: number; error: string | null; failureAcknowledgedAt: string | null; createdAt: string;
+  releasedAt: string | null; settledAt: string | null; failedAt: string | null; gatewaySettlementId: string | null; reversals: OwnerTransferReversal[];
 }
 
 export interface SettlementQuery { status?: string; propertyId?: string; ownerId?: string; page?: number; limit?: number }
@@ -134,6 +164,17 @@ export class PayoutsService {
     const params: Record<string, string | number> = {};
     for (const [k, v] of Object.entries(q)) if (v !== undefined && v !== '') params[k] = v as string | number;
     return this.api.getPaged<TaxDocument[]>('/admin/payouts/tax-documents', params);
+  }
+  rail(): Observable<RailOverview> { return this.api.get<RailOverview>('/admin/payouts/rail'); }
+  linkedAccount(ownerId: string): Observable<LinkedAccount | null> { return this.api.get<LinkedAccount | null>(`/admin/payouts/owners/${ownerId}/linked-account`); }
+  /** ACTION_REQUIRED / CREATE_UNCERTAIN only: give the Razorpay account id to adopt it, or none to create it again. */
+  retryLinkedAccount(ownerId: string, adoptAccountId?: string): Observable<LinkedAccount> {
+    return this.api.post<LinkedAccount>(`/admin/payouts/owners/${ownerId}/linked-account/retry`, adoptAccountId ? { adoptAccountId } : {});
+  }
+  settlementTransfers(settlementId: string): Observable<OwnerTransfer[]> { return this.api.get<OwnerTransfer[]>(`/admin/payouts/settlements/${settlementId}/transfers`); }
+  /** A failed transfer is never retried on its own: Finance acknowledges it and the next pass transfers again. */
+  retryTransfer(settlementId: string): Observable<{ settlementId: string; acknowledged: number }> {
+    return this.api.post<{ settlementId: string; acknowledged: number }>(`/admin/payouts/settlements/${settlementId}/retry-transfer`, {});
   }
   taxDocumentPdfUrl(id: string): string { return `${environment.apiBase}/admin/payouts/tax-documents/${id}/pdf`; }
 }

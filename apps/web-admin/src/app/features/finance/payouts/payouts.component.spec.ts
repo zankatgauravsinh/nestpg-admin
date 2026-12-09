@@ -4,6 +4,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { OwnerPayoutsComponent } from './owner-payouts.component';
+import { OwnerPayoutDetailComponent } from './owner-payout-detail.component';
 import { PayoutVerificationComponent } from './payout-verification.component';
 import { PayoutSettingsComponent } from './payout-settings.component';
 import { TaxDocumentsComponent } from './tax-documents.component';
@@ -37,6 +38,15 @@ const SETTLEMENT = {
   status: 'PAYMENT_CAPTURED', blockers: ['AWAITING_CHECK_IN'], releaseRule: 'CHECK_IN_PLUS_24H', eligibleAt: null, transfer: { gatewayTransferId: null },
 };
 
+const RAIL_OFF = {
+  requestedMode: 'OFF', effectiveMode: 'OFF', blockers: [], cutoverAt: null, linkedAccounts: {}, transfers: {},
+  heldPaisa: 0, releasedPaisa: 0, settledPaisa: 0, failedReversalPaisa: 0,
+};
+const RAIL_STUB = {
+  ...RAIL_OFF, requestedMode: 'STUB', effectiveMode: 'STUB', cutoverAt: '2026-12-10T00:00:00Z',
+  linkedAccounts: { ACTIVE: 1 }, transfers: { ON_HOLD: 1, SETTLED: 1 }, heldPaisa: 750476, releasedPaisa: 0, settledPaisa: 609762, failedReversalPaisa: 46904,
+};
+
 describe('Owner payouts (Admin)', () => {
   let http: HttpTestingController;
   const setup = <T>(cmp: Type<T>, caps: Capability[] = FINANCE) => {
@@ -47,7 +57,11 @@ describe('Owner payouts (Admin)', () => {
     f.detectChanges();
     return f;
   };
-  afterEach(() => http.verify());
+  afterEach(() => {
+    // The rail overview is read on every load; tests that don't look at it get "rail off".
+    http.match(API + '/admin/payouts/rail').forEach((r) => r.flush(ok(RAIL_OFF)));
+    http.verify();
+  });
 
   describe('OwnerPayoutsComponent', () => {
     it('says plainly that nothing is transferred, and shows owner balances', () => {
@@ -129,6 +143,110 @@ describe('Owner payouts (Admin)', () => {
       el(f, 'tab-exceptions')!.click();
       f.detectChanges();
       expect(norm(el(f, 'exceptions-list')?.textContent)).toContain('Refund not yet in the ledger');
+    });
+  });
+
+  describe('Payout rail (Phase 3)', () => {
+    it('with the test rail on: says so, with where the money is — no "record only" banner', () => {
+      const f = setup(OwnerPayoutsComponent);
+      http.expectOne(API + '/admin/payouts/owners').flush(ok([OWNER]));
+      http.expectOne(API + '/admin/payouts/exceptions').flush(ok([]));
+      http.expectOne(API + '/admin/payouts/rail').flush(ok(RAIL_STUB));
+      f.detectChanges();
+      expect(el(f, 'shadow-banner')).toBeNull();
+      const b = norm(el(f, 'rail-banner')?.textContent);
+      expect(b).toContain('Test rail (local Razorpay stand-in)');
+      expect(b).toContain('No real money moves');
+      expect(norm(el(f, 'rail-totals')?.textContent)).toContain('7,504.76');
+      expect(norm(el(f, 'rail-totals')?.textContent)).toContain('to recover from owners');
+    });
+
+    it('a requested rail that is refused keeps "record only" and says why', () => {
+      const f = setup(OwnerPayoutsComponent);
+      http.expectOne(API + '/admin/payouts/owners').flush(ok([]));
+      http.expectOne(API + '/admin/payouts/exceptions').flush(ok([]));
+      http.expectOne(API + '/admin/payouts/rail').flush(ok({ ...RAIL_OFF, requestedMode: 'LIVE', blockers: ['RAZORPAY_ROUTE_NOT_APPROVED', 'CA_NOT_SIGNED_OFF'] }));
+      f.detectChanges();
+      expect(norm(el(f, 'shadow-banner')?.textContent)).toContain('no money is moved');
+      expect(norm(el(f, 'rail-blockers')?.textContent)).toContain('Razorpay has not approved Route for Zurapo');
+      expect(norm(el(f, 'rail-blockers')?.textContent)).toContain('The CA has not signed off');
+    });
+
+    it('a failed rail read never claims money is moving', () => {
+      const f = setup(OwnerPayoutsComponent);
+      http.expectOne(API + '/admin/payouts/owners').flush(ok([]));
+      http.expectOne(API + '/admin/payouts/exceptions').flush(ok([]));
+      http.expectOne(API + '/admin/payouts/rail').flush({ errors: [{ code: 'X', message: 'boom' }] }, { status: 500, statusText: 'x' });
+      f.detectChanges();
+      expect(el(f, 'rail-banner')).toBeNull();
+      expect(el(f, 'shadow-banner')).toBeTruthy();
+    });
+
+    const detail = () => {
+      TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])] });
+      http = TestBed.inject(HttpTestingController);
+      TestBed.inject(SessionStore).setUser(user(FINANCE));
+      const f = TestBed.createComponent(OwnerPayoutDetailComponent);
+      f.componentRef.setInput('ownerId', 'o-1');
+      f.detectChanges();
+      http.expectOne(API + '/admin/payouts/profiles/o-1').flush({}, { status: 404, statusText: 'nf' });
+      http.expectOne((r) => r.url === API + '/admin/payouts/settlements').flush(ok([
+        { ...SETTLEMENT, status: 'SETTLEMENT_FAILED', blockers: ['TRANSFER_FAILED'], transfer: { gatewayTransferId: null, heldPaisa: 0, releasedPaisa: 0, settledPaisa: 0, failed: true } },
+      ], { total: 1 }));
+      http.expectOne((r) => r.url === API + '/admin/payouts/owners/o-1/ledger').flush(ok([], { total: 0 }));
+      return f;
+    };
+
+    it('owner detail: an uncertain linked account can be adopted by its Razorpay id', () => {
+      const f = detail();
+      http.expectOne(API + '/admin/payouts/rail').flush(ok(RAIL_STUB));
+      http.expectOne(API + '/admin/payouts/owners/o-1/linked-account').flush(ok({
+        id: 'la-1', ownerId: 'o-1', railMode: 'STUB', rail: 'RAZORPAY_ROUTE', referenceId: 'zp1', accountId: null, status: 'CREATE_UNCERTAIN',
+        bankLast4: null, requirements: [], lastError: 'no answer from the gateway', activatedAt: null, checkedAt: null, updatedAt: '2026-12-10T00:00:00Z',
+      }));
+      f.detectChanges();
+      expect(norm(el(f, 'la-status')?.textContent)).toBe('Creation unconfirmed — check Razorpay');
+      expect(norm(el(f, 'la-error')?.textContent)).toContain('no answer');
+      f.componentInstance.adoptId = 'acc_ABCDEF123';
+      f.detectChanges();
+      el(f, 'la-retry-btn')!.click();
+      const req = http.expectOne(API + '/admin/payouts/owners/o-1/linked-account/retry');
+      expect(req.request.body).toEqual({ adoptAccountId: 'acc_ABCDEF123' });
+      req.flush(ok({ id: 'la-1', ownerId: 'o-1', railMode: 'STUB', rail: 'RAZORPAY_ROUTE', referenceId: 'zp1', accountId: 'acc_ABCDEF123', status: 'CREATED',
+        bankLast4: null, requirements: [], lastError: null, activatedAt: null, checkedAt: null, updatedAt: '2026-12-10T00:00:00Z' }));
+      f.detectChanges();
+      expect(norm(el(f, 'la-status')?.textContent)).toBe('Created, setting up');
+      expect(el(f, 'la-retry')).toBeNull();
+    });
+
+    it('owner detail: a failed transfer shows why, and Finance allows one retry', () => {
+      const f = detail();
+      http.expectOne(API + '/admin/payouts/rail').flush(ok(RAIL_STUB));
+      http.expectOne(API + '/admin/payouts/owners/o-1/linked-account').flush(ok(null));
+      f.detectChanges();
+      expect(el(f, 'la-none')).toBeTruthy();
+      el(f, 'transfers-s-1')!.click();
+      http.expectOne(API + '/admin/payouts/settlements/s-1/transfers').flush(ok([{
+        id: 't-1', status: 'FAILED', railMode: 'STUB', gatewayTransferId: 'trf_1', amountPaisa: 750476, reversedPaisa: 0, error: 'transfer failed at the gateway',
+        failureAcknowledgedAt: null, createdAt: '2026-12-10T00:00:00Z', releasedAt: null, settledAt: null, failedAt: '2026-12-10T00:01:00Z', gatewaySettlementId: null, reversals: [],
+      }]));
+      f.detectChanges();
+      const list = norm(el(f, 'transfer-list-s-1')?.textContent);
+      expect(list).toContain('Failed');
+      expect(list).toContain('transfer failed at the gateway');
+      expect(list).toContain('never retried on their own');
+      el(f, 'retry-transfer')!.click();
+      http.expectOne(API + '/admin/payouts/settlements/s-1/retry-transfer').flush(ok({ settlementId: 's-1', acknowledged: 1 }));
+      f.detectChanges();
+      expect(el(f, 'transfer-list-s-1')).toBeNull();
+      expect(norm(el(f, 'owner-settlements')?.textContent)).toContain('On hold');
+    });
+
+    it('owner detail with the rail off shows no linked-account section', () => {
+      const f = detail();
+      http.expectOne(API + '/admin/payouts/rail').flush(ok(RAIL_OFF));
+      f.detectChanges();
+      expect(el(f, 'linked-account')).toBeNull();
     });
   });
 

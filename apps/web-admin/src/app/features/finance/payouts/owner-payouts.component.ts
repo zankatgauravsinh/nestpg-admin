@@ -2,17 +2,17 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import {
-  LedgerPassResult, OwnerBalance, OwnerSettlement, PayoutException, PayoutsService,
+  LedgerPassResult, OwnerBalance, OwnerSettlement, PayoutException, PayoutsService, RailOverview,
 } from '../../../core/data/payouts.service';
 import { apiErrorMessage } from '../../../core/http/api-error';
 import { IconComponent } from '../../../shared/components/icon.component';
 import { InrPipe } from '../../../shared/pipes/inr.pipe';
 import {
-  BLOCKER, CATEGORY, EXCEPTION_TYPE, PROFILE_STATUS, RELEASE_RULE, SETTLEMENT_STATUS, SETTLEMENT_TONE, LIABLE_PARTY, label, pct,
+  BLOCKER, CATEGORY, EXCEPTION_TYPE, PROFILE_STATUS, RAIL_BLOCKER, RAIL_MODE, RELEASE_RULE, SETTLEMENT_STATUS, SETTLEMENT_TONE, LIABLE_PARTY, label, pct,
 } from './payout-labels';
 
 type Tab = 'owners' | 'settlements' | 'exceptions';
-const STATUS_FILTERS = ['', 'PAYMENT_CAPTURED', 'ELIGIBLE_FOR_RELEASE', 'RECONCILIATION_REQUIRED', 'REVERSED'];
+const STATUS_FILTERS = ['', 'PAYMENT_CAPTURED', 'TRANSFER_ON_HOLD', 'ELIGIBLE_FOR_RELEASE', 'RELEASE_REQUESTED', 'SETTLEMENT_PROCESSED', 'SETTLEMENT_FAILED', 'RECONCILIATION_REQUIRED', 'REVERSED'];
 const PAGE = 25;
 
 /**
@@ -20,7 +20,8 @@ const PAGE = 25;
  *
  * Phase 1 is a SHADOW ledger: every online payment is split into the owner's
  * share, Zurapo's commission and the taxes, and each split waits for its release
- * rule — but nothing is transferred. This page is where Finance sees what each
+ * rule. Phase 3 adds the payout rail (Razorpay Route): when it is on, the owner's
+ * share is transferred on hold and released by the same rules. This page is where Finance sees what each
  * owner is owed, why money is held, and what needs a human.
  *
  * Loading, empty and error are distinct: a failed read is never "nothing owed".
@@ -51,14 +52,36 @@ const PAGE = 25;
         </div>
       </header>
 
-      <div data-testid="shadow-banner" class="mb-4 rounded-xl border border-warning/40 bg-warning-subtle p-3 flex gap-2 items-start">
-        <os-icon name="info" [size]="18" />
-        <p class="text-[13px] text-content">
-          <span class="font-semibold">Record only — no money is moved.</span>
-          Transfers to owners stay off until Razorpay approves the marketplace set-up and the CA signs off the tax rates.
-          The ledger updates itself every 5 minutes.
-        </p>
-      </div>
+      @if (railOn(); as r) {
+        <div data-testid="rail-banner" class="mb-4 rounded-xl border border-accent/40 bg-panel p-3 flex gap-2 items-start">
+          <os-icon name="info" [size]="18" />
+          <div class="text-[13px] text-content">
+            <p><span class="font-semibold">Transfers: {{ railModeLabel(r.effectiveMode) }}.</span>
+              Owners’ shares of payments made from {{ r.cutoverAt | date: 'd MMM y, h:mm a' }} are transferred on hold and released by the release rules.
+              @if (r.effectiveMode === 'STUB') { No real money moves — this is the local Razorpay stand-in. }
+            </p>
+            <p class="mt-1 text-muted" data-testid="rail-totals">
+              On hold {{ r.heldPaisa | inr: 'exact' }} · released {{ r.releasedPaisa | inr: 'exact' }} · paid to banks {{ r.settledPaisa | inr: 'exact' }}
+              @if (r.failedReversalPaisa > 0) { · <span class="text-danger">{{ r.failedReversalPaisa | inr: 'exact' }} to recover from owners</span> }
+            </p>
+          </div>
+        </div>
+      } @else {
+        <div data-testid="shadow-banner" class="mb-4 rounded-xl border border-warning/40 bg-warning-subtle p-3 flex gap-2 items-start">
+          <os-icon name="info" [size]="18" />
+          <div class="text-[13px] text-content">
+            <p>
+              <span class="font-semibold">Record only — no money is moved.</span>
+              Transfers to owners stay off until Razorpay approves the marketplace set-up and the CA signs off the tax rates.
+              The ledger updates itself every 5 minutes.
+            </p>
+            @if (rail()?.blockers?.length) {
+              <p class="mt-1 text-muted" data-testid="rail-blockers">Transfers were requested ({{ rail()!.requestedMode }}) but are off:
+                {{ railBlockers() }}.</p>
+            }
+          </div>
+        </div>
+      }
 
       @if (passResult(); as r) {
         <p data-testid="run-result" class="mb-3 text-[13px] text-muted">
@@ -67,6 +90,13 @@ const PAGE = 25;
           {{ r.held }} still waiting for setup.
           @if (r.taxDocuments; as t) {
             Tax documents: {{ t.supplyDocs }} invoice{{ t.supplyDocs === 1 ? '' : 's' }}, {{ t.creditNotes }} credit note{{ t.creditNotes === 1 ? '' : 's' }}, {{ t.commissionDocs }} commission.
+          }
+          @if (r.rail; as x) {
+            @if (x.mode !== 'OFF') {
+              <span data-testid="run-rail">Transfers: {{ x.transfersCreated }} made, {{ x.released }} released, {{ x.settled }} paid out,
+                {{ x.reversals }} pulled back{{ x.transfersFailed || x.reversalsFailed ? ', ' + (x.transfersFailed + x.reversalsFailed) + ' failed' : '' }};
+                {{ x.accountsActivated }} linked account{{ x.accountsActivated === 1 ? '' : 's' }} activated{{ x.accountsNeedingAction ? ', ' + x.accountsNeedingAction + ' need action' : '' }}.</span>
+            }
           }
         </p>
       }
@@ -315,6 +345,10 @@ export class OwnerPayoutsComponent {
   readonly running = signal(false);
   readonly runError = signal<string | null>(null);
   readonly passResult = signal<LedgerPassResult | null>(null);
+  /** Phase 3: the payout rail. Unknown (null) or OFF → the record-only banner. */
+  readonly rail = signal<RailOverview | null>(null);
+  readonly railOn = computed(() => { const r = this.rail(); return r && r.effectiveMode !== 'OFF' ? r : null; });
+  readonly railBlockers = computed(() => (this.rail()?.blockers ?? []).map((b) => label(RAIL_BLOCKER, b)).join('; '));
 
   readonly totals = computed(() => this.owners().reduce(
     (t, o) => ({ onHold: t.onHold + o.onHoldPaisa, eligible: t.eligible + o.eligiblePaisa, recoverable: t.recoverable + o.recoverablePaisa, awaiting: t.awaiting + o.awaitingBreakdownCount }),
@@ -325,6 +359,12 @@ export class OwnerPayoutsComponent {
   constructor() {
     this.loadOwners();
     this.loadExceptions();
+    this.loadRail();
+  }
+
+  loadRail(): void {
+    // A failed read keeps the record-only banner: it never claims money is moving.
+    this.svc.rail().subscribe({ next: (r) => this.rail.set(r), error: () => this.rail.set(null) });
   }
 
   select(t: Tab): void {
@@ -365,7 +405,7 @@ export class OwnerPayoutsComponent {
     this.svc.runLedger().subscribe({
       next: (r) => {
         this.running.set(false); this.passResult.set(r);
-        this.loadOwners(); this.loadExceptions();
+        this.loadOwners(); this.loadExceptions(); this.loadRail();
         if (this.tab() === 'settlements') this.loadSettlements();
       },
       error: (e) => { this.running.set(false); this.runError.set(apiErrorMessage(e, 'Could not update the ledger.')); },
@@ -389,6 +429,7 @@ export class OwnerPayoutsComponent {
   categoryLabel(c: string): string { return label(CATEGORY, c); }
   liableLabel(p: string | null): string { return label(LIABLE_PARTY, p); }
   exceptionLabel(t: string): string { return label(EXCEPTION_TYPE, t); }
+  railModeLabel(m: string): string { return label(RAIL_MODE, m); }
   detailText(d: Record<string, unknown>): string {
     return Object.entries(d).filter(([k]) => k !== 'id').map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(', ') : v}`).join(' · ');
   }
