@@ -24,6 +24,11 @@ export interface ApiPayment {
   notes: string | null;
   paid_at: string | null;
   created_at: string;
+  /** Zurapo's booking fee, not rent. */
+  booking_fee?: boolean;
+  /** The resident is asked to confirm this hand-recorded payment. */
+  ack_requested?: boolean;
+  acknowledgement?: { response: 'CONFIRMED' | 'DISPUTED'; note: string | null; at: string } | null;
   [k: string]: unknown;
 }
 
@@ -68,7 +73,7 @@ export interface RefundRequestList { items: RefundRequestRow[]; total: number; t
 
 export interface UnappliedList { items: UnappliedPayment[]; unappliedPaisa: number; total: number }
 
-export interface PaymentQuery { bookingId?: string; payerUserId?: string; status?: string; page?: number; limit?: number }
+export interface PaymentQuery { bookingId?: string; payerUserId?: string; status?: string; reportedWrong?: 'true'; page?: number; limit?: number }
 
 /** SDK for the backend Payments module. */
 @Injectable({ providedIn: 'root' })

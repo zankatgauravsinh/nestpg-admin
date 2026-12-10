@@ -26,6 +26,7 @@ export const BLOCKER: Record<string, string> = {
   REFUND_IN_PROGRESS: 'Refund in progress',
   DEPOSIT_DISPUTE_OPEN: 'Deposit dispute open',
   PAYMENT_UNDER_REVIEW: 'Payment under review',
+  BOOKING_FEE_MISMATCH: 'Booking fee doesn’t match the booking',
   PAYMENT_UNAPPLIED: 'Payment not fully applied to an invoice',
   OWNER_SUSPENDED: 'Owner suspended',
   PAYOUT_PROFILE_MISSING: 'Owner has no payout details',
@@ -54,7 +55,7 @@ export const RELEASE_RULE: Record<string, string> = {
 };
 
 export const CATEGORY: Record<string, string> = {
-  ACCOMMODATION_RENT: 'Rent', CANCELLATION_CHARGE: 'Cancellation charge', PENALTY: 'Penalty', UTILITY: 'Utility',
+  ACCOMMODATION_RENT: 'Rent', BOOKING_FEE: 'Booking fee', CANCELLATION_CHARGE: 'Cancellation charge', PENALTY: 'Penalty', UTILITY: 'Utility',
   MAINTENANCE: 'Maintenance', DEPOSIT: 'Deposit', DEPOSIT_FORFEITURE: 'Deposit deduction', OTHER: 'Other',
 };
 

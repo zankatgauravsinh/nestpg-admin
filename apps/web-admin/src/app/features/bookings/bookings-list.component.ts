@@ -110,6 +110,10 @@ type Mode = 'all' | 'check-in' | 'check-out';
               <div class="flex justify-between px-4 py-2.5"><span class="text-sm text-muted">Stay type</span><span class="text-sm font-medium text-content" data-testid="short-stay">Short stay (paid upfront)</span></div>
             }
             <div class="flex justify-between px-4 py-2.5"><span class="text-sm text-muted">Paid</span><span class="text-sm font-medium text-success">{{ b.totalPaidPaisa | inr }}</span></div>
+            @if (b.collectionMode === 'BOOKING_FEE') {
+              <div class="flex justify-between px-4 py-2.5"><span class="text-sm text-muted">Booking fee (Zurapo)</span><span class="text-sm font-medium text-content" data-testid="booking-fee">{{ b.bookingFeePaisa | inr }}</span></div>
+              <div class="flex justify-between px-4 py-2.5"><span class="text-sm text-muted">Owner still to collect</span><span class="text-sm font-medium text-content" data-testid="owner-due">{{ (b.ownerDue?.amountPaisa ?? 0) | inr }}</span></div>
+            }
           </div>
           @if (canReadDeposits() && b.id) {
             <!-- ADM-D.1 — read-only link to the booking's deposit history (settlements, refunds, disputes). -->

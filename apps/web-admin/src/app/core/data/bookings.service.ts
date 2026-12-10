@@ -27,6 +27,10 @@ export interface ApiBooking {
   /** `DAILY` = a short stay (rent is per night, paid upfront); else monthly. */
   billingUnit?: 'DAILY' | 'MONTHLY' | null;
   totalPaidPaisa?: number;
+  /** BOOKING_FEE: only Zurapo's fee was paid online; the owner collects the rest. */
+  collectionMode?: 'FULL_RENT' | 'BOOKING_FEE';
+  bookingFeePaisa?: number;
+  ownerDue?: { amountPaisa: number; invoiceId: string | null; dueDate: string | null } | null;
   advancePaisa?: number;
   securityDepositPaisa?: number;
   paymentMode?: string;

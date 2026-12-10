@@ -13,7 +13,7 @@ import { DrawerShellComponent } from '../../shared/components/drawer-shell.compo
 import { IconComponent } from '../../shared/components/icon.component';
 import { InrPipe } from '../../shared/pipes/inr.pipe';
 
-type Tab = { id: string; label: string; status?: string };
+type Tab = { id: string; label: string; status?: string; reportedWrong?: 'true' };
 
 @Component({
   selector: 'os-payments-feed',
@@ -58,7 +58,7 @@ type Tab = { id: string; label: string; status?: string };
               @for (p of rows(); track p.id) {
                 <tr class="border-t border-border-subtle hover:bg-canvas/60 transition">
                   <td class="px-5 py-3 font-medium text-content">{{ p.payment_number }}</td>
-                  <td class="px-5 py-3 text-muted">{{ label(p.purpose) }}</td>
+                  <td class="px-5 py-3 text-muted">{{ purpose(p) }}@if (p.acknowledgement?.response === 'DISPUTED') { <span class="block text-[12px] text-danger">Resident says it’s wrong</span> }</td>
                   <td class="px-5 py-3 text-right font-semibold text-content">{{ paisa(p.amount_paisa) | inr }}</td>
                   <td class="px-5 py-3 text-muted">{{ label(p.method) }}</td>
                   <td class="px-5 py-3"><os-status-pill [status]="p.status" /></td>
@@ -90,7 +90,16 @@ type Tab = { id: string; label: string; status?: string };
             <div class="flex justify-between px-4 py-2.5"><span class="text-sm text-muted">Amount</span><span class="text-sm font-semibold text-content">{{ paisa(d.amount_paisa) | inr }}</span></div>
             <div class="flex justify-between px-4 py-2.5"><span class="text-sm text-muted">Allocated</span><span class="text-sm text-content">{{ paisa(d.allocated_paisa) | inr }}</span></div>
             <div class="flex justify-between px-4 py-2.5"><span class="text-sm text-muted">Refunded</span><span class="text-sm text-content">{{ paisa(d.refunded_paisa) | inr }}</span></div>
-            <div class="flex justify-between px-4 py-2.5"><span class="text-sm text-muted">Purpose</span><span class="text-sm text-content">{{ label(d.purpose) }} · {{ label(d.method) }}</span></div>
+            <div class="flex justify-between px-4 py-2.5"><span class="text-sm text-muted">Purpose</span><span class="text-sm text-content">{{ purpose(d) }} · {{ label(d.method) }}</span></div>
+            @if (d.acknowledgement; as a) {
+              <div class="px-4 py-2.5" data-testid="resident-answer">
+                <div class="flex justify-between"><span class="text-sm text-muted">Resident’s answer</span>
+                  <span class="text-sm" [class]="a.response === 'DISPUTED' ? 'text-danger' : 'text-success'">{{ a.response === 'DISPUTED' ? 'Reported wrong' : 'Confirmed' }} · {{ a.at | date:'dd MMM, HH:mm' }}</span></div>
+                @if (a.note) { <p class="text-[13px] text-content mt-1">“{{ a.note }}”</p> }
+              </div>
+            } @else if (d.ack_requested) {
+              <div class="flex justify-between px-4 py-2.5" data-testid="resident-answer"><span class="text-sm text-muted">Resident’s answer</span><span class="text-sm text-muted">Waiting</span></div>
+            }
             <div class="flex justify-between px-4 py-2.5"><span class="text-sm text-muted">Gateway</span><span class="text-sm text-content">{{ d.gateway }}</span></div>
             @if (d.invoice_id) { <div class="flex justify-between px-4 py-2.5"><span class="text-sm text-muted">Invoice</span><span class="text-sm font-mono text-[12px] text-content">{{ d.invoice_id.slice(0,8) }}</span></div> }
           </div>
@@ -177,6 +186,7 @@ export class PaymentsFeedComponent {
     { id: 'all', label: 'All' }, { id: 'pending', label: 'Pending', status: 'PENDING' },
     { id: 'paid', label: 'Paid', status: 'SUCCESS' }, { id: 'failed', label: 'Failed', status: 'FAILED' },
     { id: 'refunded', label: 'Refunded', status: 'REFUNDED' },
+    { id: 'reported', label: 'Reported wrong', reportedWrong: 'true' },
   ];
   readonly tab = signal<Tab>(this.tabs[0]);
   readonly rows = signal<ApiPayment[]>([]);
@@ -201,6 +211,8 @@ export class PaymentsFeedComponent {
   count(status: string): number { return this.rows().filter((p) => p.status === status).length; }
   label(s?: string): string { return s ? s.charAt(0) + s.slice(1).toLowerCase().replace(/_/g, ' ') : '—'; }
 
+  purpose(p: ApiPayment): string { return p.booking_fee ? 'Booking fee' : this.label(p.purpose); }
+
   constructor() { this.reload(); }
 
   setTab(t: Tab): void { this.tab.set(t); this.page.set(1); this.reload(); }
@@ -209,7 +221,7 @@ export class PaymentsFeedComponent {
 
   reload(): void {
     this.loading.set(true);
-    this.svc.list({ status: this.tab().status, page: this.page(), limit: this.limit }).subscribe((res) => {
+    this.svc.list({ status: this.tab().status, reportedWrong: this.tab().reportedWrong, page: this.page(), limit: this.limit }).subscribe((res) => {
       this.rows.set(res.data ?? []);
       this.total.set(res.meta?.total ?? (res.data?.length ?? 0));
       this.loading.set(false);
